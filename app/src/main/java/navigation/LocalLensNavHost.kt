@@ -417,33 +417,48 @@ fun LocalLensNavHost() {
             SavedPlacesScreen(
                 onNavigateToHome = {
                     navController.navigate(LocalLensRoutes.Home) {
+                        popUpTo(LocalLensRoutes.Home) {
+                            inclusive = false
+                        }
                         launchSingleTop = true
                     }
                 },
+
                 onNavigateToExplore = {
                     navController.navigate(LocalLensRoutes.Explore) {
                         launchSingleTop = true
                     }
                 },
+
                 onNavigateToMap = {
                     navController.navigate(LocalLensRoutes.Map) {
                         launchSingleTop = true
                     }
                 },
-                onNavigateToSaved = {
-                    // Already on Saved Places
+
+                onNavigateToCommunity = {
+                    navController.navigate(LocalLensRoutes.CommunityTrips) {
+                        launchSingleTop = true
+                    }
                 },
+
                 onNavigateToProfile = {
                     navController.navigate(LocalLensRoutes.Profile) {
                         launchSingleTop = true
                     }
                 },
-                        onNavigateToExperienceDetails = { placeId ->
+
+                onNavigateToBuildMyDay = {
+                    navController.navigate(LocalLensRoutes.BuildMyDay) {
+                        launchSingleTop = true
+                    }
+                },
+
+                onNavigateToExperienceDetails = { placeId ->
                     navController.navigate(
                         LocalLensRoutes.experienceDetail(placeId)
                     )
-                },
-
+                }
             )
         }
         // 06 - Community Trips
