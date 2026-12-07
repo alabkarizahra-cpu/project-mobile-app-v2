@@ -23,6 +23,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -45,7 +46,7 @@ fun OnboardingScreen(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 24.dp)
     ) {
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(Modifier.height(24.dp))
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -53,7 +54,7 @@ fun OnboardingScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "LocalLens",
+                text = stringResource(R.string.app_name),
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
                 color = Green
@@ -61,29 +62,33 @@ fun OnboardingScreen(
 
             TextButton(onClick = onSkip) {
                 Text(
-                    text = "Skip",
+                    text = stringResource(R.string.onboarding_skip),
                     color = GrayText
                 )
             }
         }
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(Modifier.height(24.dp))
 
         Text(
-            text = "Discover local gems,\nnear and far.",
+            text = stringResource(
+                R.string.onboarding_discover_title
+            ),
             fontSize = 22.sp,
             fontWeight = FontWeight.SemiBold,
             color = OnboardingDarkText,
             lineHeight = 29.sp
         )
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(Modifier.height(16.dp))
 
         Image(
             painter = painterResource(
                 id = R.drawable.onboarding_destination
             ),
-            contentDescription = "Saudi heritage destinations",
+            contentDescription = stringResource(
+                R.string.onboarding_image_description
+            ),
             modifier = Modifier
                 .fillMaxWidth()
                 .height(185.dp)
@@ -92,26 +97,28 @@ fun OnboardingScreen(
             contentScale = ContentScale.Crop
         )
 
-        Spacer(modifier = Modifier.height(22.dp))
+        Spacer(Modifier.height(22.dp))
 
         Text(
-            text = "A closer look at Saudi Arabia",
+            text = stringResource(
+                R.string.onboarding_heading
+            ),
             fontSize = 24.sp,
             fontWeight = FontWeight.Bold,
             color = OnboardingDarkText,
             lineHeight = 30.sp
         )
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(Modifier.height(12.dp))
 
         Text(
-            text = "Find meaningful places, make a day your own and connect with people who share your curiosity.",
+            text = stringResource(R.string.onboarding_body),
             fontSize = 14.sp,
             color = GrayText,
             lineHeight = 21.sp
         )
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(Modifier.height(24.dp))
 
         FeatureItem(
             icon = {
@@ -121,11 +128,15 @@ fun OnboardingScreen(
                     tint = Green
                 )
             },
-            title = "Discover beyond the familiar",
-            description = "Heritage, food, nature, arts and crafts."
+            title = stringResource(
+                R.string.onboarding_feature_one_title
+            ),
+            description = stringResource(
+                R.string.onboarding_feature_one_description
+            )
         )
 
-        Spacer(modifier = Modifier.height(18.dp))
+        Spacer(Modifier.height(18.dp))
 
         FeatureItem(
             icon = {
@@ -135,11 +146,15 @@ fun OnboardingScreen(
                     tint = Green
                 )
             },
-            title = "Build a day that fits you",
-            description = "Your interests, time and starting point."
+            title = stringResource(
+                R.string.onboarding_feature_two_title
+            ),
+            description = stringResource(
+                R.string.onboarding_feature_two_description
+            )
         )
 
-        Spacer(modifier = Modifier.height(18.dp))
+        Spacer(Modifier.height(18.dp))
 
         FeatureItem(
             icon = {
@@ -149,11 +164,15 @@ fun OnboardingScreen(
                     tint = Green
                 )
             },
-            title = "Explore with local communities",
-            description = "Share tips and join memorable trips."
+            title = stringResource(
+                R.string.onboarding_feature_three_title
+            ),
+            description = stringResource(
+                R.string.onboarding_feature_three_description
+            )
         )
 
-        Spacer(modifier = Modifier.height(30.dp))
+        Spacer(Modifier.height(30.dp))
 
         Button(
             onClick = onGetStarted,
@@ -166,14 +185,16 @@ fun OnboardingScreen(
             )
         ) {
             Text(
-                text = "Get started",
+                text = stringResource(
+                    R.string.onboarding_get_started
+                ),
                 fontSize = 16.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = Color.White
             )
         }
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(Modifier.height(24.dp))
     }
 }
 
@@ -183,9 +204,7 @@ private fun FeatureItem(
     title: String,
     description: String
 ) {
-    Row(
-        verticalAlignment = Alignment.Top
-    ) {
+    Row(verticalAlignment = Alignment.Top) {
         Box(
             modifier = Modifier.size(30.dp),
             contentAlignment = Alignment.Center
@@ -193,7 +212,7 @@ private fun FeatureItem(
             icon()
         }
 
-        Spacer(modifier = Modifier.width(12.dp))
+        Spacer(Modifier.width(12.dp))
 
         Column {
             Text(
@@ -203,7 +222,7 @@ private fun FeatureItem(
                 color = OnboardingDarkText
             )
 
-            Spacer(modifier = Modifier.height(3.dp))
+            Spacer(Modifier.height(3.dp))
 
             Text(
                 text = description,

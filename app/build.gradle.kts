@@ -3,6 +3,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     id("com.google.devtools.ksp")
+    id("com.google.gms.google-services")
 }
 
 android {
@@ -56,6 +57,19 @@ dependencies {
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
+
+    // ViewModel + Compose
+    implementation(
+        "androidx.lifecycle:lifecycle-viewmodel-compose:2.10.0"
+    )
+
+    // Firebase Authentication
+    implementation(
+        platform("com.google.firebase:firebase-bom:34.6.0")
+    )
+    implementation(
+        "com.google.firebase:firebase-auth"
+    )
 
     testImplementation(libs.junit)
 

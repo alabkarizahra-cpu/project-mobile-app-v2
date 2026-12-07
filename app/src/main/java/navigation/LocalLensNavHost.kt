@@ -9,9 +9,9 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import kotlinx.coroutines.delay
-import ui.screens.LoginScreen
+import ui.screens.LoginRoute
 import ui.screens.OnboardingScreen
-import ui.screens.SignUpScreen
+import ui.screens.SignUpRoute
 import ui.screens.SplashScreen
 
 object LocalLensRoutes {
@@ -55,22 +55,16 @@ fun LocalLensNavHost() {
             SplashScreen()
         }
 
-        // 02 - Onboarding / Welcome
+        // 02 - Onboarding
         composable(LocalLensRoutes.Onboarding) {
             OnboardingScreen(
                 onGetStarted = {
                     navController.navigate(LocalLensRoutes.Login) {
-                        popUpTo(LocalLensRoutes.Onboarding) {
-                            inclusive = true
-                        }
                         launchSingleTop = true
                     }
                 },
                 onSkip = {
                     navController.navigate(LocalLensRoutes.Login) {
-                        popUpTo(LocalLensRoutes.Onboarding) {
-                            inclusive = true
-                        }
                         launchSingleTop = true
                     }
                 }
@@ -79,7 +73,7 @@ fun LocalLensNavHost() {
 
         // 03 - Login
         composable(LocalLensRoutes.Login) {
-            LoginScreen(
+            LoginRoute(
                 onLogin = {
                     showPendingMessage()
                 },
@@ -103,7 +97,7 @@ fun LocalLensNavHost() {
 
         // 04 - Sign Up
         composable(LocalLensRoutes.SignUp) {
-            SignUpScreen(
+            SignUpRoute(
                 onSignUp = {
                     showPendingMessage()
                 },

@@ -17,6 +17,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -35,11 +36,9 @@ fun SplashScreen() {
             .padding(horizontal = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Spacer(
-            modifier = Modifier.weight(0.75f)
-        )
+        Spacer(Modifier.weight(0.75f))
 
-        // LocalLens logo
+        // App logo
         Box(
             modifier = Modifier
                 .size(64.dp)
@@ -49,7 +48,7 @@ fun SplashScreen() {
         ) {
             Icon(
                 imageVector = Icons.Outlined.LocationOn,
-                contentDescription = "LocalLens logo",
+                contentDescription = null,
                 tint = Color.White,
                 modifier = Modifier.size(34.dp)
             )
@@ -58,7 +57,7 @@ fun SplashScreen() {
         Spacer(Modifier.height(18.dp))
 
         Text(
-            text = "LocalLens",
+            text = stringResource(R.string.app_name),
             fontSize = 34.sp,
             fontWeight = FontWeight.Bold,
             color = SplashGreen,
@@ -68,7 +67,7 @@ fun SplashScreen() {
         Spacer(Modifier.height(12.dp))
 
         Text(
-            text = "Discover Saudi Arabia",
+            text = stringResource(R.string.splash_tagline),
             fontSize = 17.sp,
             color = SplashGray,
             textAlign = TextAlign.Center
@@ -81,7 +80,9 @@ fun SplashScreen() {
             painter = painterResource(
                 id = R.drawable.splash_destination
             ),
-            contentDescription = "Saudi Arabian heritage",
+            contentDescription = stringResource(
+                R.string.splash_image_description
+            ),
             contentScale = ContentScale.Crop,
             modifier = Modifier
                 .fillMaxWidth()
@@ -92,7 +93,7 @@ fun SplashScreen() {
         Spacer(Modifier.height(20.dp))
 
         Text(
-            text = "أهلًا بك في السعودية",
+            text = stringResource(R.string.splash_welcome),
             fontSize = 17.sp,
             fontWeight = FontWeight.Medium,
             color = SplashGreen,
@@ -102,7 +103,7 @@ fun SplashScreen() {
         Spacer(Modifier.height(16.dp))
 
         Text(
-            text = "Every place has a story.",
+            text = stringResource(R.string.splash_story),
             fontSize = 14.sp,
             color = SplashGray,
             textAlign = TextAlign.Center
@@ -116,10 +117,7 @@ fun SplashScreen() {
             strokeWidth = 2.dp
         )
 
-        Spacer(
-            modifier = Modifier.weight(0.25f)
-        )
-
+        Spacer(Modifier.weight(0.25f))
         Spacer(Modifier.height(16.dp))
     }
 }

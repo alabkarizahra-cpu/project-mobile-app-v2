@@ -1,3 +1,70 @@
 <resources>
-    <string name="app_name">project-mobile-app</string>
+    <string name="app_name">LocalLens</string>
+    <string name="splash_app_name">LocalLens</string>
+    <string name="onboarding_title">Discover local gems, near and far.</string>
+    <string name="onboarding_heading">A closer look at Saudi Arabia</string>
+    <string name="onboarding_get_started">Get started</string>
+    <string name="onboarding_skip">Skip</string>
+    <string name="login_header">Welcome back</string>
+    <string name="login_title">Your next discovery\nawaits.</string>
+    <string name="login_description">Log in to save your favorite places and pick up where you left off.</string>
+    <string name="login_email">Email address</string>
+    <string name="login_password">Password</string>
+    <string name="login_forgot_password">Forgot password?</string>
+    <string name="login_remember_me">Keep me logged in</string>
+    <string name="login_button">Log in</string>
+    <string name="login_create_account">Create an account</string>
+    <string name="signup_header">Create your account</string>
+    <string name="signup_title">Make room for\ndiscovery.</string>
+    <string name="signup_description">A few details to make LocalLens yours.</string>
+    <string name="signup_full_name">Full name</string>
+    <string name="signup_email">Email address</string>
+    <string name="signup_password">Password</string>
+    <string name="signup_terms">I agree to the Terms of Use and Privacy Policy.</string>
+    <string name="signup_email_updates">Send me local inspiration by email.</string>
+    <string name="signup_continue">Continue</string>
+    <string name="error_name_required">Full name is required</string>
+    <string name="error_email_invalid">Enter a valid email address</string>
+    <string name="error_password_required">Password is required</string>
+    <string name="error_password_requirements">At least 8 characters, including a number.</string>
+    <string name="error_terms_required">Please accept the Terms of Use and Privacy Policy</string>
+    <string name="action_back">Back</string>
+    <string name="action_show_password">Show password</string>
+    <string name="action_hide_password">Hide password</string>
+    <string name="icon_location">Location</string>
+    <string name="login_email_placeholder">noura@example.com</string>
+    <string name="login_password_placeholder">Enter your password</string>
+    <string name="login_review_email">Please review your email address</string>
+    <string name="email_did_you_mean">Did you mean %1$s?</string>
+    <string name="email_correct">No, my email is correct</string>
+    <string name="icon_email">Email</string>
+    <string name="login_hint">A little curiosity goes a long way.</string>
+    <string name="login_new_user">New to LocalLens? </string>
+    <string name="signup_name_placeholder">Noura Al Qahtani</string>
+    <string name="icon_name">Name</string>
+    <string name="signup_password_placeholder">Create a password</string>
+    <string name="icon_password_valid">Valid password</string>
+    <string name="signup_password_valid">Your password meets the requirements.</string>
+    <string name="signup_existing_account">Already have an account? </string>
+
+    <!-- Splash Screen -->
+    <string name="splash_tagline">Discover Saudi Arabia</string>
+    <string name="splash_welcome">أهلًا بك في السعودية</string>
+    <string name="splash_story">Every place has a story.</string>
+    <string name="splash_image_description">Saudi Arabian heritage destination</string>
+
+    <!-- Onboarding Screen -->
+    <string name="onboarding_discover_title">Discover local gems,\nnear and far.</string>
+    <string name="onboarding_image_description">Illustration of Saudi heritage destinations and palm trees</string>
+    <string name="onboarding_body">Find meaningful places, make a day your own and connect with people who share your curiosity.</string>
+
+    <string name="onboarding_feature_one_title">Discover beyond the familiar</string>
+    <string name="onboarding_feature_one_description">Heritage, food, nature, arts and crafts.</string>
+
+    <string name="onboarding_feature_two_title">Build a day that fits you</string>
+    <string name="onboarding_feature_two_description">Your interests, time and starting point.</string>
+
+    <string name="onboarding_feature_three_title">Explore with local communities</string>
+    <string name="onboarding_feature_three_description">Share tips and join memorable trips.</string>
+
 </resources>
