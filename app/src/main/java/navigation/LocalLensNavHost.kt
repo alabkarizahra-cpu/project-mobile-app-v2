@@ -1,14 +1,13 @@
 
 package com.example.project_mobile_app.navigation
 
-import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import kotlinx.coroutines.delay
+import ui.screens.HomeScreen
 import ui.screens.LoginRoute
 import ui.screens.OnboardingScreen
 import ui.screens.SignUpRoute
@@ -19,19 +18,20 @@ object LocalLensRoutes {
     const val Onboarding = "onboarding"
     const val Login = "login"
     const val SignUp = "signup"
+    const val Home = "home"
 }
 
 @Composable
 fun LocalLensNavHost() {
     val navController = rememberNavController()
-    val context = LocalContext.current
 
-    fun showPendingMessage() {
-        Toast.makeText(
-            context,
-            "Firebase Authentication will be connected in the next phase",
-            Toast.LENGTH_LONG
-        ).show()
+    fun navigateToHome() {
+        navController.navigate(LocalLensRoutes.Home) {
+            popUpTo(LocalLensRoutes.Onboarding) {
+                inclusive = true
+            }
+            launchSingleTop = true
+        }
     }
 
     NavHost(
@@ -75,7 +75,7 @@ fun LocalLensNavHost() {
         composable(LocalLensRoutes.Login) {
             LoginRoute(
                 onLogin = {
-                    showPendingMessage()
+                    navigateToHome()
                 },
                 onSignUp = {
                     navController.navigate(LocalLensRoutes.SignUp) {
@@ -86,11 +86,7 @@ fun LocalLensNavHost() {
                     navController.popBackStack()
                 },
                 onForgotPassword = {
-                    Toast.makeText(
-                        context,
-                        "Password recovery will be available later",
-                        Toast.LENGTH_SHORT
-                    ).show()
+                    // Password reset is handled by LoginViewModel.
                 }
             )
         }
@@ -99,7 +95,7 @@ fun LocalLensNavHost() {
         composable(LocalLensRoutes.SignUp) {
             SignUpRoute(
                 onSignUp = {
-                    showPendingMessage()
+                    navigateToHome()
                 },
                 onLogin = {
                     navController.popBackStack()
@@ -108,6 +104,11 @@ fun LocalLensNavHost() {
                     navController.popBackStack()
                 }
             )
+        }
+
+        // 05 - Home
+        composable(LocalLensRoutes.Home) {
+            HomeScreen()
         }
     }
 }
