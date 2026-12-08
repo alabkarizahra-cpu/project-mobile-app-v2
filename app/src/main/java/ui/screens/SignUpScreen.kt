@@ -1,4 +1,3 @@
-
 package ui.screens
 
 import androidx.compose.foundation.background
@@ -18,6 +17,9 @@ import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.res.stringResource
+import com.example.project_mobile_app.R
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -36,71 +38,49 @@ private val SUBorder = Color(0xFFE7E5DF)
 private val SUSuccessBackground = Color(0xFFE8F2EC)
 
 @Composable
-fun SignUpScreen(
-    onSignUp: () -> Unit = {},
-    onLogin: () -> Unit = {},
-    onBack: () -> Unit = {}
+fun SignUpRoute(
+    onSignUp: () -> Unit,
+    onLogin: () -> Unit,
+    onBack: () -> Unit,
+    viewModel: SignUpViewModel = viewModel()
 ) {
-    var fullName by remember { mutableStateOf("") }
-    var email by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
+    val state by viewModel.uiState.collectAsState()
+    SignUpScreen(
+        state = state,
+        onEvent = viewModel::onEvent,
+        onSignUp = { viewModel.signUp(onSignUp) },
+        onLogin = onLogin,
+        onBack = onBack
+    )
+}
 
-    var acceptedTerms by remember { mutableStateOf(false) }
-    var emailOptIn by remember { mutableStateOf(false) }
-    var passwordVisible by remember { mutableStateOf(false) }
-    var attempted by remember { mutableStateOf(false) }
-    var confirmedEmail by remember { mutableStateOf("") }
-
+// Stateless Screen: state flows down, events flow up (UDF).
+@Composable
+fun SignUpScreen(
+    state: SignUpUiState,
+    onEvent: (SignUpEvent) -> Unit,
+    onSignUp: () -> Unit,
+    onLogin: () -> Unit,
+    onBack: () -> Unit
+) {
+    val fullName = state.fullName
+    val email = state.email
+    val password = state.password
+    val acceptedTerms = state.acceptedTerms
+    val emailOptIn = state.emailOptIn
+    val passwordVisible = state.passwordVisible
+    val attempted = state.attempted
     val normalizedEmail = email.trim()
-
-    val nameValid = fullName.trim().isNotEmpty()
-
-    val emailValid = Regex(
-        "^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$"
-    ).matches(normalizedEmail)
-
-    val emailSuggestion = when {
-        normalizedEmail.endsWith(
-            "@hotmail.co",
-            ignoreCase = true
-        ) -> normalizedEmail + "m"
-
-        normalizedEmail.endsWith(
-            "@gmail.co",
-            ignoreCase = true
-        ) -> normalizedEmail + "m"
-
-        normalizedEmail.endsWith(
-            "@outlook.co",
-            ignoreCase = true
-        ) -> normalizedEmail + "m"
-
-        else -> null
-    }
-
-    val needsEmailConfirmation =
-        emailSuggestion != null &&
-                confirmedEmail != normalizedEmail
-
-    val passwordValid =
-        password.length >= 8 &&
-                password.any { it.isDigit() }
-
+    val nameValid = state.nameValid
+    val emailValid = state.emailValid
+    val emailSuggestion = state.emailSuggestion
+    val needsEmailConfirmation = state.needsEmailConfirmation
+    val passwordValid = state.passwordValid
     val nameError = attempted && !nameValid
-
-    val emailError = attempted &&
-            (!emailValid || needsEmailConfirmation)
-
+    val emailError = attempted && (!emailValid || needsEmailConfirmation)
     val passwordError = attempted && !passwordValid
-
     val termsError = attempted && !acceptedTerms
-
-    val formValid =
-        nameValid &&
-                emailValid &&
-                !needsEmailConfirmation &&
-                passwordValid &&
-                acceptedTerms
+    val formValid = state.formValid
 
     Column(
         modifier = Modifier
@@ -128,7 +108,7 @@ fun SignUpScreen(
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.ArrowBack,
-                        contentDescription = "Back",
+                        contentDescription = stringResource(R.string.action_back),
                         tint = SUGreen,
                         modifier = Modifier.size(23.dp)
                     )
@@ -137,7 +117,7 @@ fun SignUpScreen(
                 Spacer(Modifier.width(8.dp))
 
                 Text(
-                    text = "Create your account",
+                    text = stringResource(R.string.signup_header),
                     fontSize = 18.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = SUDark
@@ -148,7 +128,7 @@ fun SignUpScreen(
 
             // Heading
             Text(
-                text = "Make room for\ndiscovery.",
+                text = stringResource(R.string.signup_title),
                 fontSize = 30.sp,
                 fontWeight = FontWeight.Bold,
                 lineHeight = 38.sp,
@@ -158,7 +138,7 @@ fun SignUpScreen(
             Spacer(Modifier.height(16.dp))
 
             Text(
-                text = "A few details to make LocalLens yours.",
+                text = stringResource(R.string.signup_description),
                 fontSize = 15.sp,
                 lineHeight = 22.sp,
                 color = SUGray
@@ -167,15 +147,15 @@ fun SignUpScreen(
             Spacer(Modifier.height(28.dp))
 
             // Full name
-            SignUpLabel("Full name")
+            SignUpLabel(stringResource(R.string.signup_full_name))
 
             OutlinedTextField(
                 value = fullName,
-                onValueChange = { fullName = it },
+                onValueChange = { onEvent(SignUpEvent.NameChanged(it)) },
                 modifier = Modifier.fillMaxWidth(),
                 placeholder = {
                     Text(
-                        "Noura Al Qahtani",
+                        stringResource(R.string.signup_name_placeholder),
                         fontSize = 14.sp,
                         color = SUGray
                     )
@@ -183,7 +163,7 @@ fun SignUpScreen(
                 trailingIcon = {
                     Icon(
                         imageVector = Icons.Outlined.PersonOutline,
-                        contentDescription = "Name",
+                        contentDescription = stringResource(R.string.icon_name),
                         tint = SUGray,
                         modifier = Modifier.size(20.dp)
                     )
@@ -195,24 +175,23 @@ fun SignUpScreen(
             )
 
             if (nameError) {
-                SignUpError("Full name is required")
+                SignUpError(stringResource(R.string.error_name_required))
             }
 
             Spacer(Modifier.height(18.dp))
 
             // Email address
-            SignUpLabel("Email address")
+            SignUpLabel(stringResource(R.string.signup_email))
 
             OutlinedTextField(
                 value = email,
                 onValueChange = {
-                    email = it
-                    confirmedEmail = ""
+                    onEvent(SignUpEvent.EmailChanged(it))
                 },
                 modifier = Modifier.fillMaxWidth(),
                 placeholder = {
                     Text(
-                        "noura@example.com",
+                        stringResource(R.string.login_email_placeholder),
                         fontSize = 14.sp,
                         color = SUGray
                     )
@@ -220,7 +199,7 @@ fun SignUpScreen(
                 trailingIcon = {
                     Icon(
                         imageVector = Icons.Outlined.Email,
-                        contentDescription = "Email",
+                        contentDescription = stringResource(R.string.icon_email),
                         tint = SUGray,
                         modifier = Modifier.size(20.dp)
                     )
@@ -235,11 +214,11 @@ fun SignUpScreen(
             )
 
             if (attempted && !emailValid) {
-                SignUpError("Enter a valid email address")
+                SignUpError(stringResource(R.string.error_email_invalid))
             } else if (
                 attempted && needsEmailConfirmation
             ) {
-                SignUpError("Please review your email address")
+                SignUpError(stringResource(R.string.login_review_email))
             }
 
             if (
@@ -248,12 +227,11 @@ fun SignUpScreen(
             ) {
                 TextButton(
                     onClick = {
-                        email = emailSuggestion
-                        confirmedEmail = ""
+                        onEvent(SignUpEvent.EmailChanged(emailSuggestion))
                     }
                 ) {
                     Text(
-                        text = "Did you mean $emailSuggestion?",
+                        text = stringResource(R.string.email_did_you_mean, emailSuggestion),
                         fontSize = 13.sp,
                         color = SUGreen
                     )
@@ -261,11 +239,11 @@ fun SignUpScreen(
 
                 TextButton(
                     onClick = {
-                        confirmedEmail = normalizedEmail
+                        onEvent(SignUpEvent.EmailConfirmed)
                     }
                 ) {
                     Text(
-                        text = "No, my email is correct",
+                        text = stringResource(R.string.email_correct),
                         fontSize = 12.sp,
                         color = SUGray
                     )
@@ -275,15 +253,15 @@ fun SignUpScreen(
             Spacer(Modifier.height(18.dp))
 
             // Password
-            SignUpLabel("Password")
+            SignUpLabel(stringResource(R.string.signup_password))
 
             OutlinedTextField(
                 value = password,
-                onValueChange = { password = it },
+                onValueChange = { onEvent(SignUpEvent.PasswordChanged(it)) },
                 modifier = Modifier.fillMaxWidth(),
                 placeholder = {
                     Text(
-                        "Create a password",
+                        stringResource(R.string.signup_password_placeholder),
                         fontSize = 14.sp,
                         color = SUGray
                     )
@@ -299,7 +277,7 @@ fun SignUpScreen(
                 trailingIcon = {
                     IconButton(
                         onClick = {
-                            passwordVisible = !passwordVisible
+                            onEvent(SignUpEvent.TogglePasswordVisibility)
                         }
                     ) {
                         Icon(
@@ -310,7 +288,7 @@ fun SignUpScreen(
                                     Icons.Outlined.VisibilityOff
                                 },
                             contentDescription =
-                                "Toggle password visibility",
+                                if (passwordVisible) stringResource(R.string.action_hide_password) else stringResource(R.string.action_show_password),
                             tint = SUGray,
                             modifier = Modifier.size(21.dp)
                         )
@@ -323,7 +301,7 @@ fun SignUpScreen(
             Spacer(Modifier.height(5.dp))
 
             Text(
-                text = "At least 8 characters, including a number.",
+                text = stringResource(R.string.error_password_requirements),
                 fontSize = 12.sp,
                 color = if (passwordError) {
                     MaterialTheme.colorScheme.error
@@ -349,7 +327,7 @@ fun SignUpScreen(
                     Icon(
                         imageVector =
                             Icons.Outlined.CheckCircleOutline,
-                        contentDescription = "Valid password",
+                        contentDescription = stringResource(R.string.icon_password_valid),
                         tint = SUGreen,
                         modifier = Modifier.size(20.dp)
                     )
@@ -357,7 +335,7 @@ fun SignUpScreen(
                     Spacer(Modifier.width(10.dp))
 
                     Text(
-                        text = "Your password meets the requirements.",
+                        text = stringResource(R.string.signup_password_valid),
                         fontSize = 12.sp,
                         color = SUGray
                     )
@@ -373,7 +351,7 @@ fun SignUpScreen(
                 Checkbox(
                     checked = acceptedTerms,
                     onCheckedChange = {
-                        acceptedTerms = it
+                        onEvent(SignUpEvent.TermsChanged(it))
                     },
                     modifier = Modifier.size(22.dp),
                     colors = CheckboxDefaults.colors(
@@ -384,7 +362,7 @@ fun SignUpScreen(
                 Spacer(Modifier.width(10.dp))
 
                 Text(
-                    text = "I agree to the Terms of Use and Privacy Policy.",
+                    text = stringResource(R.string.signup_terms),
                     fontSize = 12.sp,
                     color = SUDark
                 )
@@ -392,7 +370,7 @@ fun SignUpScreen(
 
             if (termsError) {
                 SignUpError(
-                    "Please accept the Terms of Use and Privacy Policy"
+                    stringResource(R.string.error_terms_required)
                 )
             }
 
@@ -405,7 +383,7 @@ fun SignUpScreen(
                 Checkbox(
                     checked = emailOptIn,
                     onCheckedChange = {
-                        emailOptIn = it
+                        onEvent(SignUpEvent.EmailOptInChanged(it))
                     },
                     modifier = Modifier.size(22.dp),
                     colors = CheckboxDefaults.colors(
@@ -416,10 +394,14 @@ fun SignUpScreen(
                 Spacer(Modifier.width(10.dp))
 
                 Text(
-                    text = "Send me local inspiration by email.",
+                    text = stringResource(R.string.signup_email_updates),
                     fontSize = 12.sp,
                     color = SUDark
                 )
+            }
+
+            state.authError?.let { error ->
+                SignUpError(error)
             }
 
             Spacer(Modifier.height(20.dp))
@@ -430,8 +412,9 @@ fun SignUpScreen(
             modifier = Modifier.fillMaxWidth()
         ) {
             Button(
+                enabled = !state.isLoading,
                 onClick = {
-                    attempted = true
+                    onEvent(SignUpEvent.Submitted)
 
                     if (formValid) {
                         onSignUp()
@@ -445,6 +428,13 @@ fun SignUpScreen(
                     containerColor = SUGreen
                 )
             ) {
+                if (state.isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(22.dp),
+                        color = Color.White,
+                        strokeWidth = 2.dp
+                    )
+                } else {
                 Icon(
                     imageVector = Icons.Outlined.ArrowForward,
                     contentDescription = null,
@@ -454,10 +444,11 @@ fun SignUpScreen(
                 Spacer(Modifier.width(8.dp))
 
                 Text(
-                    text = "Continue",
+                    text = stringResource(R.string.signup_continue),
                     fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold
                 )
+                }
             }
 
             Spacer(Modifier.height(14.dp))
@@ -468,13 +459,13 @@ fun SignUpScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Already have an account? ",
+                    text = stringResource(R.string.signup_existing_account),
                     fontSize = 12.sp,
                     color = SUDark
                 )
 
                 Text(
-                    text = "Log in",
+                    text = stringResource(R.string.login_button),
                     modifier = Modifier.clickable {
                         onLogin()
                     },

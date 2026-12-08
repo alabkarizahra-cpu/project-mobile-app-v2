@@ -1,4 +1,3 @@
-
 package ui.screens
 
 import androidx.compose.foundation.background
@@ -16,6 +15,9 @@ import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.res.stringResource
+import com.example.project_mobile_app.R
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -35,51 +37,44 @@ private val LLBorder = Color(0xFFE7E5DF)
 private val LLIconBackground = Color(0xFFE8F2EC)
 
 @Composable
-fun LoginScreen(
-    onLogin: () -> Unit = {},
-    onSignUp: () -> Unit = {},
-    onBack: () -> Unit = {},
-    onForgotPassword: () -> Unit = {}
+fun LoginRoute(
+    onLogin: () -> Unit,
+    onSignUp: () -> Unit,
+    onBack: () -> Unit,
+    onForgotPassword: () -> Unit,
+    viewModel: LoginViewModel = viewModel()
 ) {
-    var email by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
-    var passwordVisible by remember { mutableStateOf(false) }
-    var rememberMe by remember { mutableStateOf(true) }
-    var attempted by remember { mutableStateOf(false) }
-    var confirmedEmail by remember { mutableStateOf("") }
+    val state by viewModel.uiState.collectAsState()
+    LoginScreen(
+        state = state,
+        onEvent = viewModel::onEvent,
+        onLogin = { viewModel.login(onLogin) },
+        onSignUp = onSignUp,
+        onBack = onBack,
+        onForgotPassword = { viewModel.resetPassword() }
+    )
+}
 
+// Stateless Screen: state flows down, events flow up (UDF).
+@Composable
+fun LoginScreen(
+    state: LoginUiState,
+    onEvent: (LoginEvent) -> Unit,
+    onLogin: () -> Unit,
+    onSignUp: () -> Unit,
+    onBack: () -> Unit,
+    onForgotPassword: () -> Unit
+) {
+    val email = state.email
+    val password = state.password
+    val passwordVisible = state.passwordVisible
+    val rememberMe = state.rememberMe
+    val attempted = state.attempted
     val normalizedEmail = email.trim()
-
-    val emailValid = Regex(
-        "^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$"
-    ).matches(normalizedEmail)
-
-    val emailSuggestion = when {
-        normalizedEmail.endsWith(
-            "@hotmail.co",
-            ignoreCase = true
-        ) -> normalizedEmail + "m"
-
-        normalizedEmail.endsWith(
-            "@gmail.co",
-            ignoreCase = true
-        ) -> normalizedEmail + "m"
-
-        normalizedEmail.endsWith(
-            "@outlook.co",
-            ignoreCase = true
-        ) -> normalizedEmail + "m"
-
-        else -> null
-    }
-
-    val needsEmailConfirmation =
-        emailSuggestion != null &&
-                confirmedEmail != normalizedEmail
-
-    val emailError = attempted &&
-            (!emailValid || needsEmailConfirmation)
-
+    val emailValid = state.emailValid
+    val emailSuggestion = state.emailSuggestion
+    val needsEmailConfirmation = state.needsEmailConfirmation
+    val emailError = attempted && (!emailValid || needsEmailConfirmation)
     val passwordError = attempted && password.isBlank()
 
     Column(
@@ -110,7 +105,7 @@ fun LoginScreen(
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.ArrowBack,
-                        contentDescription = "Back",
+                        contentDescription = stringResource(R.string.action_back),
                         tint = LLGreen,
                         modifier = Modifier.size(23.dp)
                     )
@@ -119,7 +114,7 @@ fun LoginScreen(
                 Spacer(Modifier.width(8.dp))
 
                 Text(
-                    text = "Welcome back",
+                    text = stringResource(R.string.login_header),
                     fontSize = 18.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = LLDark
@@ -140,7 +135,7 @@ fun LoginScreen(
             ) {
                 Icon(
                     imageVector = Icons.Outlined.LocationOn,
-                    contentDescription = "Location",
+                    contentDescription = stringResource(R.string.icon_location),
                     modifier = Modifier.size(29.dp),
                     tint = LLGreen
                 )
@@ -150,7 +145,7 @@ fun LoginScreen(
 
             // Main title
             Text(
-                text = "Your next discovery\nawaits.",
+                text = stringResource(R.string.login_title),
                 fontSize = 30.sp,
                 fontWeight = FontWeight.Bold,
                 lineHeight = 38.sp,
@@ -160,7 +155,7 @@ fun LoginScreen(
             Spacer(Modifier.height(18.dp))
 
             Text(
-                text = "Log in to save your favorite places and pick up where you left off.",
+                text = stringResource(R.string.login_description),
                 fontSize = 15.sp,
                 lineHeight = 22.sp,
                 color = LLGray
@@ -170,7 +165,7 @@ fun LoginScreen(
 
             // Email
             Text(
-                text = "Email address",
+                text = stringResource(R.string.login_email),
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Medium,
                 color = LLDark
@@ -181,15 +176,14 @@ fun LoginScreen(
             OutlinedTextField(
                 value = email,
                 onValueChange = {
-                    email = it
-                    confirmedEmail = ""
+                    onEvent(LoginEvent.EmailChanged(it))
                 },
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 56.dp),
                 placeholder = {
                     Text(
-                        text = "noura@example.com",
+                        text = stringResource(R.string.login_email_placeholder),
                         fontSize = 14.sp,
                         color = LLGray
                     )
@@ -197,7 +191,7 @@ fun LoginScreen(
                 trailingIcon = {
                     Icon(
                         imageVector = Icons.Outlined.Email,
-                        contentDescription = "Email",
+                        contentDescription = stringResource(R.string.icon_email),
                         modifier = Modifier.size(20.dp),
                         tint = LLGray
                     )
@@ -220,7 +214,7 @@ fun LoginScreen(
 
             if (attempted && !emailValid) {
                 Text(
-                    text = "Enter a valid email address",
+                    text = stringResource(R.string.error_email_invalid),
                     color = MaterialTheme.colorScheme.error,
                     fontSize = 12.sp,
                     modifier = Modifier.padding(
@@ -230,7 +224,7 @@ fun LoginScreen(
                 )
             } else if (attempted && needsEmailConfirmation) {
                 Text(
-                    text = "Please review your email address",
+                    text = stringResource(R.string.login_review_email),
                     color = MaterialTheme.colorScheme.error,
                     fontSize = 12.sp,
                     modifier = Modifier.padding(
@@ -245,12 +239,11 @@ fun LoginScreen(
             ) {
                 TextButton(
                     onClick = {
-                        email = emailSuggestion
-                        confirmedEmail = ""
+                        onEvent(LoginEvent.EmailChanged(emailSuggestion))
                     }
                 ) {
                     Text(
-                        text = "Did you mean $emailSuggestion?",
+                        text = stringResource(R.string.email_did_you_mean, emailSuggestion),
                         color = LLGreen,
                         fontSize = 13.sp
                     )
@@ -258,11 +251,11 @@ fun LoginScreen(
 
                 TextButton(
                     onClick = {
-                        confirmedEmail = normalizedEmail
+                        onEvent(LoginEvent.EmailConfirmed)
                     }
                 ) {
                     Text(
-                        text = "No, my email is correct",
+                        text = stringResource(R.string.email_correct),
                         color = LLGray,
                         fontSize = 12.sp
                     )
@@ -273,7 +266,7 @@ fun LoginScreen(
 
             // Password
             Text(
-                text = "Password",
+                text = stringResource(R.string.login_password),
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Medium,
                 color = LLDark
@@ -283,13 +276,13 @@ fun LoginScreen(
 
             OutlinedTextField(
                 value = password,
-                onValueChange = { password = it },
+                onValueChange = { onEvent(LoginEvent.PasswordChanged(it)) },
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 56.dp),
                 placeholder = {
                     Text(
-                        text = "Enter your password",
+                        text = stringResource(R.string.login_password_placeholder),
                         color = LLGray,
                         fontSize = 14.sp
                     )
@@ -305,7 +298,7 @@ fun LoginScreen(
                 trailingIcon = {
                     IconButton(
                         onClick = {
-                            passwordVisible = !passwordVisible
+                            onEvent(LoginEvent.TogglePasswordVisibility)
                         }
                     ) {
                         Icon(
@@ -316,7 +309,7 @@ fun LoginScreen(
                                     Icons.Outlined.VisibilityOff
                                 },
                             contentDescription =
-                                "Toggle password visibility",
+                                if (passwordVisible) stringResource(R.string.action_hide_password) else stringResource(R.string.action_show_password),
                             tint = LLGray,
                             modifier = Modifier.size(21.dp)
                         )
@@ -335,7 +328,7 @@ fun LoginScreen(
 
             if (passwordError) {
                 Text(
-                    text = "Password is required",
+                    text = stringResource(R.string.error_password_required),
                     color = MaterialTheme.colorScheme.error,
                     fontSize = 12.sp,
                     modifier = Modifier.padding(
@@ -353,7 +346,7 @@ fun LoginScreen(
                 horizontalArrangement = Arrangement.End
             ) {
                 Text(
-                    text = "Forgot password?",
+                    text = stringResource(R.string.login_forgot_password),
                     modifier = Modifier.clickable {
                         onForgotPassword()
                     },
@@ -372,7 +365,7 @@ fun LoginScreen(
                 Checkbox(
                     checked = rememberMe,
                     onCheckedChange = {
-                        rememberMe = it
+                        onEvent(LoginEvent.RememberMeChanged(it))
                     },
                     modifier = Modifier.size(22.dp),
                     colors = CheckboxDefaults.colors(
@@ -383,7 +376,7 @@ fun LoginScreen(
                 Spacer(Modifier.width(10.dp))
 
                 Text(
-                    text = "Keep me logged in",
+                    text = stringResource(R.string.login_remember_me),
                     fontSize = 13.sp,
                     color = LLDark
                 )
@@ -392,10 +385,28 @@ fun LoginScreen(
             Spacer(Modifier.height(16.dp))
 
             Text(
-                text = "A little curiosity goes a long way.",
+                text = stringResource(R.string.login_hint),
                 fontSize = 12.sp,
                 color = LLGray
             )
+
+            state.authError?.let { error ->
+                Text(
+                    text = error,
+                    color = MaterialTheme.colorScheme.error,
+                    fontSize = 12.sp
+                )
+                Spacer(Modifier.height(8.dp))
+            }
+
+            state.resetMessage?.let { message ->
+                Text(
+                    text = message,
+                    color = LLGreen,
+                    fontSize = 12.sp
+                )
+                Spacer(Modifier.height(8.dp))
+            }
 
             Spacer(Modifier.height(20.dp))
         }
@@ -405,14 +416,11 @@ fun LoginScreen(
             modifier = Modifier.fillMaxWidth()
         ) {
             Button(
+                enabled = !state.isLoading,
                 onClick = {
-                    attempted = true
+                    onEvent(LoginEvent.Submitted)
 
-                    if (
-                        emailValid &&
-                        !needsEmailConfirmation &&
-                        password.isNotBlank()
-                    ) {
+                    if (state.formValid) {
                         onLogin()
                     }
                 },
@@ -424,12 +432,20 @@ fun LoginScreen(
                     containerColor = LLGreen
                 )
             ) {
+                if (state.isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(22.dp),
+                        color = Color.White,
+                        strokeWidth = 2.dp
+                    )
+                } else {
                 Text(
-                    text = "Log in",
+                    text = stringResource(R.string.login_button),
                     fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = Color.White
                 )
+                }
             }
 
             Spacer(Modifier.height(14.dp))
@@ -440,13 +456,13 @@ fun LoginScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "New to LocalLens? ",
+                    text = stringResource(R.string.login_new_user),
                     fontSize = 12.sp,
                     color = LLDark
                 )
 
                 Text(
-                    text = "Create an account",
+                    text = stringResource(R.string.login_create_account),
                     modifier = Modifier.clickable {
                         onSignUp()
                     },
