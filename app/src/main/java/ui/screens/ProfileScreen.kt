@@ -17,7 +17,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Explore
+import androidx.compose.material.icons.filled.Map
+import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 @Composable
 fun ProfileScreen(
     onSavedPlacesClick: () -> Unit = {},
@@ -27,18 +36,116 @@ fun ProfileScreen(
     onAccountClick: () -> Unit = {},
     onSettingsClick: () -> Unit = {},
     onEditInterestsClick: () -> Unit = {},
-    onManageExperiencesClick: () -> Unit = {}
+    onManageExperiencesClick: () -> Unit = {},
+    onNavigateToHome: () -> Unit = {},
+    onNavigateToExplore: () -> Unit = {},
+    onNavigateToMap: () -> Unit = {},
+    onNavigateToCommunity: () -> Unit = {}
 ) {
     val colors = MaterialTheme.colorScheme
+    var showEditInterests by rememberSaveable {
+        mutableStateOf(false)
+    }
+
+    var selectedInterests by rememberSaveable {
+        mutableStateOf(arrayListOf("Heritage", "Food", "Crafts"))
+    }
+
+    var draftInterests by remember {
+        mutableStateOf<List<String>>(emptyList())
+    }
+
+    val availableInterests = listOf(
+        "Heritage",
+        "Food",
+        "Crafts",
+        "Nature"
+    )
+
+    if (showEditInterests) {
+        AlertDialog(
+            onDismissRequest = {
+                showEditInterests = false
+            },
+            title = {
+                Text("Edit your interests")
+            },
+            text = {
+                Column {
+                    Text(
+                        text = "Choose what you enjoy exploring.",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    availableInterests.forEach { interest ->
+                        val isSelected = interest in draftInterests
+
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    draftInterests = if (isSelected) {
+                                        draftInterests - interest
+                                    } else {
+                                        draftInterests + interest
+                                    }
+                                }
+                                .padding(vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Checkbox(
+                                checked = isSelected,
+                                onCheckedChange = null
+                            )
+
+                            Spacer(modifier = Modifier.width(12.dp))
+
+                            Text(
+                                text = interest,
+                                style = MaterialTheme.typography.bodyLarge
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = draftInterests.isNotEmpty(),
+                    onClick = {
+                        selectedInterests = ArrayList(draftInterests)
+                        showEditInterests = false
+                    }
+                ) {
+                    Text("Save")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        showEditInterests = false
+                    }
+                ) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(colors.background)
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp)
+        ) {
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -120,13 +227,18 @@ fun ProfileScreen(
             ) {
                 ProfileSectionTitle("Your interests", Modifier.weight(1f))
 
-                TextButton(onClick = onEditInterestsClick) {
+                TextButton(
+                    onClick = {
+                        draftInterests = selectedInterests.toList()
+                        showEditInterests = true
+                    }
+                ) {
                     Text("Edit")
                 }
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("Heritage", "Food", "Crafts").forEach { interest ->
+                selectedInterests.forEach { interest ->
                     Surface(
                         color = colors.primary,
                         contentColor = colors.onPrimary,
@@ -232,7 +344,15 @@ fun ProfileScreen(
             modifier = Modifier.align(Alignment.CenterHorizontally)
         )
 
-        Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(12.dp))
+        }
+
+        ProfileBottomNavBar(
+            onHomeClick = onNavigateToHome,
+            onExploreClick = onNavigateToExplore,
+            onMapClick = onNavigateToMap,
+            onCommunityClick = onNavigateToCommunity
+        )
     }
 }
 
@@ -343,4 +463,54 @@ private fun ProfileMenuItem(
         )
     }
 }
+@Composable
+private fun ProfileBottomNavBar(
+    onHomeClick: () -> Unit,
+    onExploreClick: () -> Unit,
+    onMapClick: () -> Unit,
+    onCommunityClick: () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
 
+    val items = listOf(
+        Triple("Home", Icons.Filled.Home, onHomeClick),
+        Triple("Explore", Icons.Filled.Explore, onExploreClick),
+        Triple("Map", Icons.Filled.Map, onMapClick),
+        Triple("Community", Icons.Filled.Groups, onCommunityClick),
+        Triple("Profile", Icons.Filled.Person, {})
+    )
+
+    NavigationBar(
+        containerColor = colors.surface,
+        tonalElevation = 0.dp,
+        windowInsets = WindowInsets(0, 0, 0, 0)
+    ) {
+        items.forEach { (title, icon, onClick) ->
+            NavigationBarItem(
+                selected = title == "Profile",
+                onClick = onClick,
+                icon = {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = title,
+                        modifier = Modifier.size(22.dp)
+                    )
+                },
+                label = {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.labelSmall,
+                        maxLines = 1
+                    )
+                },
+                colors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = colors.primary,
+                    selectedTextColor = colors.primary,
+                    indicatorColor = colors.primaryContainer,
+                    unselectedIconColor = colors.onSurfaceVariant,
+                    unselectedTextColor = colors.onSurfaceVariant
+                )
+            )
+        }
+    }
+}

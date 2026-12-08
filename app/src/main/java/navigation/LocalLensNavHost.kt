@@ -305,6 +305,38 @@ fun LocalLensNavHost() {
         // Profile Screen
         composable(LocalLensRoutes.Profile) {
             ProfileScreen(
+                onNavigateToHome = {
+                    navController.navigate(LocalLensRoutes.Home) {
+                        popUpTo(LocalLensRoutes.Home) {
+                            inclusive = false
+                        }
+                        launchSingleTop = true
+                    }
+                },
+                onNavigateToExplore = {
+                    navController.navigate(LocalLensRoutes.Explore) {
+                        popUpTo(LocalLensRoutes.Home) {
+                            inclusive = false
+                        }
+                        launchSingleTop = true
+                    }
+                },
+                onNavigateToMap = {
+                    navController.navigate(LocalLensRoutes.Map) {
+                        popUpTo(LocalLensRoutes.Home) {
+                            inclusive = false
+                        }
+                        launchSingleTop = true
+                    }
+                },
+                onNavigateToCommunity = {
+                    navController.navigate(LocalLensRoutes.CommunityTrips) {
+                        popUpTo(LocalLensRoutes.Home) {
+                            inclusive = false
+                        }
+                        launchSingleTop = true
+                    }
+                },
                 onSavedPlacesClick = {
                     navController.navigate(LocalLensRoutes.SavedPlaces)
                 },
