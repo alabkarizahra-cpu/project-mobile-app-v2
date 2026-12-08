@@ -31,6 +31,7 @@ import ui.screens.MyReviewsPhotosScreen
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateListOf
 import ui.screens.UserExperienceReview
+import ui.screens.ProfileRoute
 object LocalLensRoutes {
     const val Splash = "splash"
     const val Onboarding = "onboarding"
@@ -302,7 +303,7 @@ fun LocalLensNavHost() {
         }
         // Profile Screen
         composable(LocalLensRoutes.Profile) {
-            ProfileScreen(
+            ProfileRoute(
                 onNavigateToHome = {
                     navController.navigate(LocalLensRoutes.Home) {
                         popUpTo(LocalLensRoutes.Home) {
