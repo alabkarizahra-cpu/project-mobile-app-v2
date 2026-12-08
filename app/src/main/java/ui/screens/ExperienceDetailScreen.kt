@@ -23,19 +23,147 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.saveable.rememberSaveable
+import java.util.UUID
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ExperienceDetailScreen(
     placeId: String,
-    onBackClick: () -> Unit
+    onBackClick: () -> Unit,
+    onReviewSubmit: (UserExperienceReview) -> Unit = {}
 ) {
     val place = remember(placeId) {
         RiyadhDemoData.places.find { it.id == placeId } ?: RiyadhDemoData.places.first()
     }
     var isSaved by remember { mutableStateOf(true) }
     var checkedIn by remember { mutableStateOf(false) }
+    var showReviewDialog by rememberSaveable {
+        mutableStateOf(false)
+    }
+    var reviewRating by rememberSaveable { mutableStateOf(0) }
+    var reviewComment by rememberSaveable { mutableStateOf("") }
+    var reviewPhotoUri by rememberSaveable {
+        mutableStateOf<String?>(null)
+    }
 
+    val photoPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) {
+            reviewPhotoUri = uri.toString()
+        }
+    }
+
+    if (showReviewDialog) {
+        AlertDialog(
+            onDismissRequest = { showReviewDialog = false },
+            title = { Text("Review ${place.title}") },
+            text = {
+                Column(
+                    modifier = Modifier
+                        .heightIn(max = 400.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text("Your rating")
+
+                    Row {
+                        (1..5).forEach { value ->
+                            IconToggleButton(
+                                checked = reviewRating >= value,
+                                onCheckedChange = {
+                                    reviewRating = value
+                                },
+                                modifier = Modifier.size(44.dp)
+                            ) {
+                                Icon(
+                                    imageVector = if (reviewRating >= value) {
+                                        Icons.Filled.Star
+                                    } else {
+                                        Icons.Outlined.StarOutline
+                                    },
+                                    contentDescription = "$value stars",
+                                    tint = PrimaryGreen
+                                )
+                            }
+                        }
+                    }
+
+                    OutlinedTextField(
+                        value = reviewComment,
+                        onValueChange = { reviewComment = it },
+                        label = { Text("Share your experience") },
+                        minLines = 3,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    OutlinedButton(
+                        onClick = {
+                            photoPicker.launch(
+                                PickVisualMediaRequest(
+                                    ActivityResultContracts
+                                        .PickVisualMedia.ImageOnly
+                                )
+                            )
+                        }
+                    ) {
+                        Text(
+                            if (reviewPhotoUri == null) {
+                                "Add a photo (optional)"
+                            } else {
+                                "Change photo"
+                            }
+                        )
+                    }
+
+                    if (reviewPhotoUri != null) {
+                        Text("Photo selected")
+
+                        TextButton(
+                            onClick = { reviewPhotoUri = null }
+                        ) {
+                            Text("Remove photo")
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = reviewRating > 0 &&
+                            reviewComment.isNotBlank(),
+                    onClick = {
+                        onReviewSubmit(
+                            UserExperienceReview(
+                                id = UUID.randomUUID().toString(),
+                                placeId = placeId,
+                                placeTitle = place.title,
+                                rating = reviewRating,
+                                comment = reviewComment.trim(),
+                                photoUri = reviewPhotoUri
+                            )
+                        )
+
+                        showReviewDialog = false
+                        reviewRating = 0
+                        reviewComment = ""
+                        reviewPhotoUri = null
+                    }
+                ) {
+                    Text("Save review")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { showReviewDialog = false }
+                ) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
     Scaffold(
         containerColor = ScreenBg,
         topBar = {
@@ -203,10 +331,24 @@ fun ExperienceDetailScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Traveler notes", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = DarkText)
-                Text("Write review", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = PrimaryGreen)
-            }
+                Text(
+                    text = "Traveler notes",
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = DarkText
+                )
 
+                TextButton(
+                    onClick = { showReviewDialog = true }
+                ) {
+                    Text(
+                        text = "Write review",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = PrimaryGreen
+                    )
+                }
+            }
             Spacer(modifier = Modifier.height(10.dp))
 
             val review = place.review
