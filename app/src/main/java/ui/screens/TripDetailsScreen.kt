@@ -20,7 +20,10 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.project_mobile_app.R
-
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 @Composable
 fun TripDetailsScreen(
     onBackClick: () -> Unit = {},
@@ -30,7 +33,33 @@ fun TripDetailsScreen(
     onJoinTripClick: () -> Unit = {}
 ) {
     val colors = MaterialTheme.colorScheme
+    var showItinerary by rememberSaveable { mutableStateOf(false) }
+    var hasJoined by rememberSaveable { mutableStateOf(false) }
 
+    if (showItinerary) {
+        AlertDialog(
+            onDismissRequest = { showItinerary = false },
+            title = { Text("Shared itinerary") },
+            text = {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text("08:45 · Meet at Qaisariyah Souq main entrance")
+                    Text("09:00 · Explore Qaisariyah Souq")
+                    Text("10:15 · Visit Ibrahim Palace")
+                    Text("11:30 · Palm-weaving workshop")
+                    Text("12:30 · Flexible break")
+                    Text("13:00 · End of trip")
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showItinerary = false }) {
+                    Text("Close")
+                }
+            }
+        )
+    }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -236,7 +265,7 @@ fun TripDetailsScreen(
         )
 
         OutlinedButton(
-            onClick = onItineraryClick,
+            onClick = { showItinerary = true },
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 48.dp),
@@ -281,14 +310,24 @@ fun TripDetailsScreen(
         }
 
         Button(
-            onClick = onJoinTripClick,
+            onClick = {
+                if (!hasJoined) {
+                    hasJoined = true
+                    onJoinTripClick()
+                }
+            },
+            enabled = !hasJoined,
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 50.dp),
             shape = RoundedCornerShape(10.dp)
         ) {
             Icon(
-                imageVector = Icons.Outlined.Groups,
+                imageVector = if (hasJoined) {
+                    Icons.Outlined.Check
+                } else {
+                    Icons.Outlined.Groups
+                },
                 contentDescription = null,
                 modifier = Modifier.size(20.dp)
             )
@@ -296,7 +335,11 @@ fun TripDetailsScreen(
             Spacer(modifier = Modifier.width(8.dp))
 
             Text(
-                text = "Join trip · 4 spaces left",
+                text = if (hasJoined) {
+                    "Joined"
+                } else {
+                    "Join trip · 4 spaces left"
+                },
                 fontWeight = FontWeight.SemiBold
             )
         }

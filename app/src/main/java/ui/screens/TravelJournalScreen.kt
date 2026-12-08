@@ -23,15 +23,24 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.project_mobile_app.R
-
+import android.app.DatePickerDialog
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.platform.LocalContext
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
 private data class JournalMemory(
     val id: Int,
     val title: String,
     val date: String,
     val location: String,
     val description: String,
-    val image: Int,
-    val isThisMonth: Boolean
+    val image: Int = 0,
+    val isThisMonth: Boolean = false,
+    val photoUri: String? = null
 )
 
 @Composable
@@ -49,7 +58,7 @@ fun TravelJournalScreen(
     }
 
     val memories = remember {
-        listOf(
+        mutableStateListOf(
             JournalMemory(
                 id = 1,
                 title = "Qaisariyah Souq",
@@ -82,7 +91,205 @@ fun TravelJournalScreen(
             )
         )
     }
+    val context = LocalContext.current
 
+    var showAddEntry by rememberSaveable { mutableStateOf(false) }
+    var selectedMemoryId by rememberSaveable {
+        mutableStateOf<Int?>(null)
+    }
+
+    var entryTitle by rememberSaveable { mutableStateOf("") }
+    var entryLocation by rememberSaveable { mutableStateOf("") }
+    var entryNotes by rememberSaveable { mutableStateOf("") }
+    var entryDate by rememberSaveable { mutableStateOf("") }
+    var entryPhoto by rememberSaveable {
+        mutableStateOf<String?>(null)
+    }
+
+    val photoPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) entryPhoto = uri.toString()
+    }
+
+    if (showAddEntry) {
+        AlertDialog(
+            onDismissRequest = { showAddEntry = false },
+            title = { Text("Add a journal entry") },
+            text = {
+                Column(
+                    modifier = Modifier
+                        .heightIn(max = 420.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    OutlinedTextField(
+                        value = entryTitle,
+                        onValueChange = { entryTitle = it },
+                        label = { Text("Place / memory title") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    OutlinedTextField(
+                        value = entryLocation,
+                        onValueChange = { entryLocation = it },
+                        label = { Text("City / location") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    OutlinedButton(
+                        onClick = {
+                            val calendar = Calendar.getInstance()
+
+                            DatePickerDialog(
+                                context,
+                                { _, year, month, day ->
+                                    entryDate = String.format(
+                                        Locale.US,
+                                        "%04d-%02d-%02d",
+                                        year,
+                                        month + 1,
+                                        day
+                                    )
+                                },
+                                calendar.get(Calendar.YEAR),
+                                calendar.get(Calendar.MONTH),
+                                calendar.get(Calendar.DAY_OF_MONTH)
+                            ).apply {
+                                datePicker.maxDate =
+                                    System.currentTimeMillis()
+                            }.show()
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(entryDate.ifBlank { "Select visit date" })
+                    }
+
+                    OutlinedTextField(
+                        value = entryNotes,
+                        onValueChange = { entryNotes = it },
+                        label = { Text("Your memories and notes") },
+                        minLines = 3,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    OutlinedButton(
+                        onClick = {
+                            photoPicker.launch(
+                                PickVisualMediaRequest(
+                                    ActivityResultContracts
+                                        .PickVisualMedia.ImageOnly
+                                )
+                            )
+                        }
+                    ) {
+                        Text(
+                            if (entryPhoto == null) {
+                                "Add a photo (optional)"
+                            } else {
+                                "Change photo"
+                            }
+                        )
+                    }
+
+                    entryPhoto?.let { uri ->
+                        ReviewPhoto(
+                            uri = uri,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(140.dp)
+                        )
+
+                        TextButton(onClick = { entryPhoto = null }) {
+                            Text("Remove photo")
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = entryTitle.isNotBlank() &&
+                            entryLocation.isNotBlank() &&
+                            entryNotes.isNotBlank() &&
+                            entryDate.isNotBlank(),
+                    onClick = {
+                        val currentMonth = SimpleDateFormat(
+                            "yyyy-MM",
+                            Locale.US
+                        ).format(java.util.Date())
+
+                        memories.add(
+                            0,
+                            JournalMemory(
+                                id = (memories.maxOfOrNull { it.id } ?: 0) + 1,
+                                title = entryTitle.trim(),
+                                date = entryDate,
+                                location = entryLocation.trim(),
+                                description = entryNotes.trim(),
+                                isThisMonth =
+                                    entryDate.startsWith(currentMonth),
+                                photoUri = entryPhoto
+                            )
+                        )
+
+                        search = ""
+                        selectedFilter = "All entries"
+                        showAddEntry = false
+
+                        entryTitle = ""
+                        entryLocation = ""
+                        entryNotes = ""
+                        entryDate = ""
+                        entryPhoto = null
+                    }
+                ) {
+                    Text("Save memory")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showAddEntry = false }) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
+
+    val selectedMemory = memories.find {
+        it.id == selectedMemoryId
+    }
+
+    if (selectedMemory != null) {
+        AlertDialog(
+            onDismissRequest = { selectedMemoryId = null },
+            title = { Text(selectedMemory.title) },
+            text = {
+                Column(
+                    modifier = Modifier
+                        .heightIn(max = 420.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    JournalMemoryImage(selectedMemory)
+
+                    Text(
+                        text = "${selectedMemory.date} · " +
+                                selectedMemory.location,
+                        color = colors.primary,
+                        style = MaterialTheme.typography.labelMedium
+                    )
+
+                    Text(selectedMemory.description)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { selectedMemoryId = null }) {
+                    Text("Close")
+                }
+            }
+        )
+    }
     val visibleMemories = memories.filter { memory ->
         val matchesSearch = search.isBlank() ||
                 memory.title.contains(search, ignoreCase = true) ||
@@ -91,7 +298,31 @@ fun TravelJournalScreen(
 
         val matchesFilter = when (selectedFilter) {
             "Al Ahsa" -> memory.location.contains("Al Ahsa")
-            "This month" -> memory.isThisMonth
+            "This month" -> {
+                val currentMonth = SimpleDateFormat(
+                    "yyyy-MM",
+                    Locale.US
+                ).format(java.util.Date())
+
+                val memoryMonth = if (
+                    memory.date.matches(Regex("\\d{4}-\\d{2}-\\d{2}"))
+                ) {
+                    memory.date.take(7)
+                } else {
+                    val parsed = runCatching {
+                        SimpleDateFormat(
+                            "d MMMM yyyy",
+                            Locale.ENGLISH
+                        ).parse(memory.date)
+                    }.getOrNull()
+
+                    parsed?.let {
+                        SimpleDateFormat("yyyy-MM", Locale.US).format(it)
+                    }
+                }
+
+                memoryMonth == currentMonth
+            }
             else -> true
         }
 
@@ -129,13 +360,7 @@ fun TravelJournalScreen(
                     modifier = Modifier.weight(1f)
                 )
 
-                IconButton(onClick = onFilterClick) {
-                    Icon(
-                        imageVector = Icons.Outlined.Tune,
-                        contentDescription = "Filter memories",
-                        tint = colors.primary
-                    )
-                }
+
             }
         }
 
@@ -243,7 +468,7 @@ fun TravelJournalScreen(
 
         item {
             Button(
-                onClick = onAddEntryClick,
+                onClick = { showAddEntry = true },
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 48.dp),
@@ -276,8 +501,7 @@ fun TravelJournalScreen(
         ) { memory ->
             JournalMemoryCard(
                 memory = memory,
-                onClick = { onMemoryClick(memory.id) }
-            )
+                onClick = { selectedMemoryId = memory.id }            )
         }
 
         if (visibleMemories.isEmpty()) {
@@ -317,15 +541,7 @@ private fun JournalMemoryCard(
             modifier = Modifier.padding(10.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Image(
-                painter = painterResource(memory.image),
-                contentDescription = memory.title,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(150.dp)
-                    .clip(RoundedCornerShape(12.dp)),
-                contentScale = ContentScale.Crop
-            )
+            JournalMemoryImage(memory)
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -359,5 +575,28 @@ private fun JournalMemoryCard(
                 color = colors.onSurfaceVariant
             )
         }
+    }
+}
+@Composable
+private fun JournalMemoryImage(memory: JournalMemory) {
+    val imageModifier = Modifier
+        .fillMaxWidth()
+        .height(150.dp)
+        .clip(RoundedCornerShape(12.dp))
+
+    val uri = memory.photoUri
+
+    if (uri != null) {
+        ReviewPhoto(
+            uri = uri,
+            modifier = imageModifier
+        )
+    } else if (memory.image != 0) {
+        Image(
+            painter = painterResource(memory.image),
+            contentDescription = memory.title,
+            modifier = imageModifier,
+            contentScale = ContentScale.Crop
+        )
     }
 }
