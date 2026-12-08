@@ -57,6 +57,8 @@ dependencies {
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.lifecycle.runtime.ktx)
 
     // ViewModel + Compose
     implementation(
@@ -71,6 +73,11 @@ dependencies {
         "com.google.firebase:firebase-auth"
     )
 
+    // Libraries from master
+    implementation("io.coil-kt:coil-compose:2.7.0")
+    implementation(libs.androidx.navigation.compose)
+
+    testImplementation(libs.junit)
     testImplementation(libs.junit)
 
     androidTestImplementation(
