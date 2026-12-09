@@ -32,6 +32,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateListOf
 import ui.screens.UserExperienceReview
 import ui.screens.ProfileRoute
+import ui.screens.TravelJournalRoute
 object LocalLensRoutes {
     const val Splash = "splash"
     const val Onboarding = "onboarding"
@@ -400,7 +401,7 @@ fun LocalLensNavHost() {
         }
         // Travel Journal Screen
         composable(LocalLensRoutes.TravelJournal) {
-            TravelJournalScreen(
+            TravelJournalRoute(
                 onBackClick = {
                     navController.popBackStack()
                 },

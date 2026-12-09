@@ -71,8 +71,8 @@ dependencies {
     )
     implementation(
         "com.google.firebase:firebase-auth"
-    )
-
+            )
+    implementation("com.google.firebase:firebase-firestore")
     // Libraries from master
     implementation("io.coil-kt:coil-compose:2.7.0")
     implementation(libs.androidx.navigation.compose)

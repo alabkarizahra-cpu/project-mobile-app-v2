@@ -32,8 +32,10 @@ import androidx.compose.ui.platform.LocalContext
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
+import androidx.lifecycle.viewmodel.compose.viewModel
+import data.JournalEntry
 private data class JournalMemory(
-    val id: Int,
+    val id: String,
     val title: String,
     val date: String,
     val location: String,
@@ -42,13 +44,33 @@ private data class JournalMemory(
     val isThisMonth: Boolean = false,
     val photoUri: String? = null
 )
+@Composable
+fun TravelJournalRoute(
+    onBackClick: () -> Unit = {},
+    onFilterClick: () -> Unit = {},
+    onAddEntryClick: () -> Unit = {},
+    onMemoryClick: (Int) -> Unit = {},
+    journalViewModel: TravelJournalViewModel = viewModel()
+) {
+    val state by journalViewModel.uiState.collectAsState()
 
+    TravelJournalScreen(
+        onBackClick = onBackClick,
+        onFilterClick = onFilterClick,
+        onAddEntryClick = onAddEntryClick,
+        onMemoryClick = onMemoryClick,
+        journalState = state,
+        onSaveMemory = journalViewModel::addEntry
+    )
+}
 @Composable
 fun TravelJournalScreen(
     onBackClick: () -> Unit = {},
     onFilterClick: () -> Unit = {},
     onAddEntryClick: () -> Unit = {},
-    onMemoryClick: (Int) -> Unit = {}
+    onMemoryClick: (Int) -> Unit = {},
+    journalState: TravelJournalUiState = TravelJournalUiState(),
+    onSaveMemory: (JournalEntry, () -> Unit) -> Unit = { _, _ -> }
 ) {
     val colors = MaterialTheme.colorScheme
 
@@ -57,45 +79,24 @@ fun TravelJournalScreen(
         mutableStateOf("All entries")
     }
 
-    val memories = remember {
-        mutableStateListOf(
-            JournalMemory(
-                id = 1,
-                title = "Qaisariyah Souq",
-                date = "3 October 2026",
-                location = "Al Hofuf, Al Ahsa",
-                description = "A peaceful morning among the market arches. " +
-                        "I brought home a little palm basket and a lovely memory.",
-                image = R.drawable.journal_souq,
-                isThisMonth = true
-            ),
-            JournalMemory(
-                id = 2,
-                title = "Ibrahim Palace",
-                date = "3 October 2026",
-                location = "Al Hofuf, Al Ahsa",
-                description = "Quiet courtyards and beautiful details. " +
-                        "I want to come back with more time to look around.",
-                image = R.drawable.journal_palace,
-                isThisMonth = true
-            ),
-            JournalMemory(
-                id = 3,
-                title = "Al Qarah Mountain",
-                date = "26 September 2026",
-                location = "Al Ahsa",
-                description = "The cool cave passages were a welcome surprise. " +
-                        "Loved the view across the oasis.",
-                image = R.drawable.journal_mountain,
-                isThisMonth = false
-            )
+    val currentMonth = SimpleDateFormat("yyyy-MM", Locale.US)
+        .format(java.util.Date())
+
+    val memories = journalState.entries.map { entry ->
+        JournalMemory(
+            id = entry.id,
+            title = entry.title,
+            date = entry.date,
+            location = entry.location,
+            description = entry.description,
+            isThisMonth = entry.date.startsWith("$currentMonth-")
         )
     }
     val context = LocalContext.current
 
     var showAddEntry by rememberSaveable { mutableStateOf(false) }
     var selectedMemoryId by rememberSaveable {
-        mutableStateOf<Int?>(null)
+        mutableStateOf<String?>(null)
     }
 
     var entryTitle by rememberSaveable { mutableStateOf("") }
@@ -210,42 +211,33 @@ fun TravelJournalScreen(
             },
             confirmButton = {
                 TextButton(
-                    enabled = entryTitle.isNotBlank() &&
+                    enabled = !journalState.isLoading &&
+                            !journalState.isSaving &&
+                            entryTitle.isNotBlank() &&
                             entryLocation.isNotBlank() &&
                             entryNotes.isNotBlank() &&
                             entryDate.isNotBlank(),
                     onClick = {
-                        val currentMonth = SimpleDateFormat(
-                            "yyyy-MM",
-                            Locale.US
-                        ).format(java.util.Date())
-
-                        memories.add(
-                            0,
-                            JournalMemory(
-                                id = (memories.maxOfOrNull { it.id } ?: 0) + 1,
+                        onSaveMemory(
+                            JournalEntry(
                                 title = entryTitle.trim(),
                                 date = entryDate,
                                 location = entryLocation.trim(),
-                                description = entryNotes.trim(),
-                                isThisMonth =
-                                    entryDate.startsWith(currentMonth),
-                                photoUri = entryPhoto
+                                description = entryNotes.trim()
                             )
-                        )
-
-                        search = ""
-                        selectedFilter = "All entries"
-                        showAddEntry = false
-
-                        entryTitle = ""
-                        entryLocation = ""
-                        entryNotes = ""
-                        entryDate = ""
-                        entryPhoto = null
+                        ) {
+                            search = ""
+                            selectedFilter = "All entries"
+                            showAddEntry = false
+                            entryTitle = ""
+                            entryLocation = ""
+                            entryNotes = ""
+                            entryDate = ""
+                            entryPhoto = null
+                        }
                     }
                 ) {
-                    Text("Save memory")
+                    Text(if (journalState.isSaving) "Saving…" else "Save memory")
                 }
             },
             dismissButton = {
