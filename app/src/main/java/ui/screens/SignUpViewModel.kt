@@ -1,12 +1,8 @@
 package ui.screens
 
 import androidx.lifecycle.ViewModel
-import com.google.firebase.auth.FirebaseAuth
+import data.repository.AuthRepository
 import com.google.firebase.auth.FirebaseUser
-import com.google.firebase.auth.UserProfileChangeRequest
-import com.google.firebase.firestore.FieldValue
-import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.SetOptions
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -56,8 +52,7 @@ sealed interface SignUpEvent {
 
 class SignUpViewModel : ViewModel() {
 
-    private val auth = FirebaseAuth.getInstance()
-    private val firestore = FirebaseFirestore.getInstance()
+    private val repository = AuthRepository()
 
     private val _uiState = MutableStateFlow(SignUpUiState())
     val uiState = _uiState.asStateFlow()
@@ -125,7 +120,7 @@ class SignUpViewModel : ViewModel() {
         val existingPendingUser = pendingUser
 
         if (existingPendingUser != null) {
-            if (auth.currentUser?.uid != existingPendingUser.uid) {
+            if (repository.currentUser?.uid != existingPendingUser.uid) {
                 showError(
                     "Your session changed. Please return to Login."
                 )
@@ -152,7 +147,7 @@ class SignUpViewModel : ViewModel() {
 
         startLoading()
 
-        auth.createUserWithEmailAndPassword(
+        repository.createAccount(
             state.email.trim(),
             state.password
         ).addOnCompleteListener { task ->
@@ -184,11 +179,7 @@ class SignUpViewModel : ViewModel() {
         state: SignUpUiState,
         onSuccess: () -> Unit
     ) {
-        val profile = UserProfileChangeRequest.Builder()
-            .setDisplayName(state.fullName.trim())
-            .build()
-
-        user.updateProfile(profile)
+        repository.updateProfile(user, state.fullName)
             .addOnCompleteListener { profileTask ->
                 if (!profileTask.isSuccessful) {
                     showError(
@@ -207,25 +198,20 @@ class SignUpViewModel : ViewModel() {
         state: SignUpUiState,
         onSuccess: () -> Unit
     ) {
-        if (auth.currentUser?.uid != user.uid) {
+        if (repository.currentUser?.uid != user.uid) {
             showError(
                 "Your session changed. Please return to Login."
             )
             return
         }
 
-        val userData = hashMapOf<String, Any>(
-            "uid" to user.uid,
-            "fullName" to state.fullName.trim(),
-            "email" to (user.email ?: state.email.trim()),
-            "acceptedTerms" to state.acceptedTerms,
-            "emailOptIn" to state.emailOptIn,
-            "createdAt" to FieldValue.serverTimestamp()
+        repository.saveUserDocument(
+            user = user,
+            fullName = state.fullName,
+            email = state.email,
+            acceptedTerms = state.acceptedTerms,
+            emailOptIn = state.emailOptIn
         )
-
-        firestore.collection("users")
-            .document(user.uid)
-            .set(userData, SetOptions.merge())
             .addOnCompleteListener { saveTask ->
                 if (!saveTask.isSuccessful) {
                     showError(

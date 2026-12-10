@@ -2,7 +2,7 @@
 package ui.screens
 
 import androidx.lifecycle.ViewModel
-import com.google.firebase.auth.FirebaseAuth
+import data.repository.AuthRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -41,7 +41,7 @@ sealed interface LoginEvent {
 
 class LoginViewModel : ViewModel() {
 
-    private val auth = FirebaseAuth.getInstance()
+    private val repository = AuthRepository()
 
     private val _uiState = MutableStateFlow(LoginUiState())
     val uiState = _uiState.asStateFlow()
@@ -92,7 +92,7 @@ class LoginViewModel : ViewModel() {
             it.copy(isLoading = true, authError = null)
         }
 
-        auth.signInWithEmailAndPassword(
+        repository.login(
             state.email.trim(),
             state.password
         ).addOnCompleteListener { task ->
@@ -134,7 +134,7 @@ class LoginViewModel : ViewModel() {
             )
         }
 
-        auth.sendPasswordResetEmail(email)
+        repository.resetPassword(email)
             .addOnCompleteListener { task ->
 
                 _uiState.update {
