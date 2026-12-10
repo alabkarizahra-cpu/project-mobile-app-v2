@@ -88,4 +88,25 @@ class TripDetailsViewModel : ViewModel() {
                 )
             }
     }
+    fun leaveTrip(tripId: String?, onLeft: () -> Unit) {
+        val state = _uiState.value
+        if (tripId.isNullOrBlank() || state.hasJoined != true || state.isJoining) return
+
+        _uiState.value = state.copy(isJoining = true, joinError = null)
+
+        repository.leaveTrip(tripId)
+            .addOnSuccessListener {
+                _uiState.value = _uiState.value.copy(
+                    hasJoined = false,
+                    isJoining = false
+                )
+                onLeft()
+            }
+            .addOnFailureListener {
+                _uiState.value = _uiState.value.copy(
+                    isJoining = false,
+                    joinError = "Couldn't leave the trip. Please try again."
+                )
+            }
+    }
 }

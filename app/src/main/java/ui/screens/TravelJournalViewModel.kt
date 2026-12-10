@@ -47,21 +47,43 @@ class TravelJournalViewModel : ViewModel() {
     fun addEntry(entry: JournalEntry, onSaved: () -> Unit) {
         if (_uiState.value.isSaving || _uiState.value.isLoading) return
 
+        val isEditing = entry.id.isNotBlank()
         _uiState.update { it.copy(isSaving = true, errorMessage = null) }
 
-        repository.addEntry(entry)
+        val saveTask = if (isEditing) {
+            repository.updateEntry(entry)
+        } else {
+            repository.addEntry(entry)
+        }
+
+        saveTask
             .addOnSuccessListener {
-                _uiState.update { it.copy(isSaving = false) }
-                loadEntries()
+                _uiState.update { state ->
+                    val entries = if (entry.id.isBlank()) {
+                        state.entries
+                    } else {
+                        state.entries
+                            .map { existing ->
+                                if (existing.id == entry.id) entry else existing
+                            }
+                            .sortedByDescending { it.date }
+                    }
+
+                    state.copy(entries = entries, isSaving = false, errorMessage = null)
+                }
+
                 onSaved()
+
+                if (entry.id.isBlank()) {
+                    loadEntries()
+                }
             }
-            .addOnFailureListener {
+            .addOnFailureListener { error ->
                 _uiState.update {
                     it.copy(
                         isSaving = false,
-                        errorMessage = "Couldn't save your memory. Please try again."
+                        errorMessage = error.message ?: "Couldn't save your memory."
                     )
                 }
             }
-    }
-}
+    }}

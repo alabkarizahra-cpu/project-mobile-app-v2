@@ -33,7 +33,36 @@ class JournalRepository {
                 )
             )
     }
+    fun updateEntry(entry: JournalEntry): Task<Void> {
+        val userId = auth.currentUser?.uid
+            ?: return Tasks.forException(IllegalStateException("Sign in to edit a memory."))
 
+        if (entry.id.isBlank()) {
+            return Tasks.forException(IllegalArgumentException("Missing journal entry ID."))
+        }
+
+        val document = firestore.collection("users")
+            .document(userId)
+            .collection("journalEntries")
+            .document(entry.id)
+
+        val changes = mapOf(
+            "title" to entry.title,
+            "location" to entry.location,
+            "description" to entry.description,
+            "date" to entry.date
+        )
+
+        return firestore.runTransaction<Void> { transaction ->
+            val snapshot = transaction.get(document)
+            if (!snapshot.exists()) {
+                throw IllegalStateException("This journal entry no longer exists.")
+            }
+
+            transaction.update(document, changes)
+            null
+        }
+    }
     fun getEntries(): Task<List<JournalEntry>> {
         val userId = auth.currentUser?.uid
             ?: return Tasks.forException(IllegalStateException("Sign in to view your memories."))

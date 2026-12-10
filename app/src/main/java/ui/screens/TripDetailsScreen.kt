@@ -36,7 +36,8 @@ fun TripDetailsRoute(
     onMeetupLocationClick: () -> Unit = {},
     onItineraryClick: () -> Unit = {},
     onJoinTripClick: () -> Unit = {},
-    tripViewModel: TripDetailsViewModel = viewModel()
+    tripViewModel: TripDetailsViewModel = viewModel(),
+
 ) {
     val state by tripViewModel.uiState.collectAsState()
 
@@ -53,7 +54,6 @@ fun TripDetailsRoute(
             onShareClick = onShareClick,
             onMeetupLocationClick = onMeetupLocationClick,
             onItineraryClick = onItineraryClick,
-            onJoinTripClick = { tripViewModel.joinTrip(tripId, onJoinTripClick) },
             tripTitle = title,
             tripDateLabel = dateLabel,
             tripItinerary = state.itinerary,
@@ -64,7 +64,15 @@ fun TripDetailsRoute(
             meetupTime = state.meetupTime,
             hostName = state.hostName,
             durationLabel = state.durationLabel,
-            categories = state.categories
+            categories = state.categories,
+            tripId = tripId,
+            onJoinTripClick = {
+                if (state.hasJoined == true) {
+                    tripViewModel.leaveTrip(tripId) {}
+                } else {
+                    tripViewModel.joinTrip(tripId) {}
+                }
+            },
         )
     } else {
         Column(modifier = Modifier.padding(20.dp)) {
@@ -93,7 +101,8 @@ fun TripDetailsScreen(
     meetupTime: String? = null,
     hostName: String? = null,
     durationLabel: String? = null,
-    categories: List<String> = emptyList()
+    categories: List<String> = emptyList(),
+    tripId: String? = null
 ) {
     val colors = MaterialTheme.colorScheme
     var showItinerary by rememberSaveable { mutableStateOf(false) }
@@ -162,7 +171,13 @@ fun TripDetailsScreen(
         }
 
         Image(
-            painter = painterResource(R.drawable.journal_souq),
+            painter = painterResource(
+                id = when (tripId) {
+                    "trip_002" -> R.drawable.trip_jeddah_food
+                    "trip_003" -> R.drawable.trip_diriyah_heritage
+                    else -> R.drawable.souq_al_zal
+                }
+            ),
             contentDescription = "Qaisariyah Souq",
             modifier = Modifier
                 .fillMaxWidth()
@@ -393,7 +408,7 @@ fun TripDetailsScreen(
 
         Button(
             onClick = onJoinTripClick,
-            enabled = hasJoined == false && !isJoining,
+            enabled = hasJoined != null && !isJoining,
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 50.dp),
@@ -413,8 +428,9 @@ fun TripDetailsScreen(
 
             Text(
                 text = when {
-                    hasJoined == true -> "Joined"
+                    isJoining && hasJoined == true -> "Leaving…"
                     isJoining -> "Joining…"
+                    hasJoined == true -> "Leave trip"
                     hasJoined == null && joinError != null -> "Join status unavailable"
                     hasJoined == null -> "Checking join status…"
                     else -> "Join trip"
