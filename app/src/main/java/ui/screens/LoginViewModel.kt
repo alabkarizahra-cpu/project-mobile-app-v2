@@ -1,8 +1,8 @@
-
 package ui.screens
 
 import androidx.lifecycle.ViewModel
-import com.google.firebase.auth.FirebaseAuth
+import data.repository.AuthRepository
+import data.repository.FirebaseAuthRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -21,13 +21,10 @@ data class LoginUiState(
     val emailValid get() = authEmailValid(email)
     val emailSuggestion get() = authEmailSuggestion(email)
     val needsEmailConfirmation get() =
-        emailSuggestion != null &&
-                confirmedEmail != email.trim()
+        emailSuggestion != null && confirmedEmail != email.trim()
 
     val formValid get() =
-        emailValid &&
-                !needsEmailConfirmation &&
-                password.isNotBlank()
+        emailValid && !needsEmailConfirmation && password.isNotBlank()
 }
 
 sealed interface LoginEvent {
@@ -39,9 +36,9 @@ sealed interface LoginEvent {
     data object Submitted : LoginEvent
 }
 
-class LoginViewModel : ViewModel() {
-
-    private val auth = FirebaseAuth.getInstance()
+class LoginViewModel(
+    private val repository: AuthRepository = FirebaseAuthRepository()
+) : ViewModel() {
 
     private val _uiState = MutableStateFlow(LoginUiState())
     val uiState = _uiState.asStateFlow()
@@ -49,71 +46,47 @@ class LoginViewModel : ViewModel() {
     fun onEvent(event: LoginEvent) {
         _uiState.update { state ->
             when (event) {
-                is LoginEvent.EmailChanged ->
-                    state.copy(
-                        email = event.value,
-                        confirmedEmail = "",
-                        authError = null,
-                        resetMessage = null
-                    )
-
-                is LoginEvent.PasswordChanged ->
-                    state.copy(
-                        password = event.value,
-                        authError = null
-                    )
-
-                is LoginEvent.RememberMeChanged ->
-                    state.copy(rememberMe = event.value)
-
-                LoginEvent.TogglePasswordVisibility ->
-                    state.copy(
-                        passwordVisible = !state.passwordVisible
-                    )
-
-                LoginEvent.EmailConfirmed ->
-                    state.copy(
-                        confirmedEmail = state.email.trim()
-                    )
-
-                LoginEvent.Submitted ->
-                    state.copy(attempted = true)
+                is LoginEvent.EmailChanged -> state.copy(
+                    email = event.value,
+                    confirmedEmail = "",
+                    authError = null,
+                    resetMessage = null
+                )
+                is LoginEvent.PasswordChanged -> state.copy(
+                    password = event.value,
+                    authError = null
+                )
+                is LoginEvent.RememberMeChanged -> state.copy(rememberMe = event.value)
+                LoginEvent.TogglePasswordVisibility -> state.copy(
+                    passwordVisible = !state.passwordVisible
+                )
+                LoginEvent.EmailConfirmed -> state.copy(confirmedEmail = state.email.trim())
+                LoginEvent.Submitted -> state.copy(attempted = true)
             }
         }
     }
 
     fun login(onSuccess: () -> Unit) {
         onEvent(LoginEvent.Submitted)
-
         val state = _uiState.value
         if (!state.formValid || state.isLoading) return
 
-        _uiState.update {
-            it.copy(isLoading = true, authError = null)
-        }
+        _uiState.update { it.copy(isLoading = true, authError = null) }
 
-        auth.signInWithEmailAndPassword(
-            state.email.trim(),
-            state.password
-        ).addOnCompleteListener { task ->
-
+        repository.login(state.email.trim(), state.password) { result ->
             _uiState.update {
                 it.copy(
                     isLoading = false,
-                    authError = if (task.isSuccessful) null
+                    authError = if (result.isSuccess) null
                     else "Login failed. Check your email and password."
                 )
             }
-
-            if (task.isSuccessful) {
-                onSuccess()
-            }
+            if (result.isSuccess) onSuccess()
         }
     }
 
     fun resetPassword() {
         val email = _uiState.value.email.trim()
-
         if (!authEmailValid(email)) {
             _uiState.update {
                 it.copy(
@@ -123,30 +96,23 @@ class LoginViewModel : ViewModel() {
             }
             return
         }
-
         if (_uiState.value.isLoading) return
 
         _uiState.update {
-            it.copy(
-                isLoading = true,
-                authError = null,
-                resetMessage = null
-            )
+            it.copy(isLoading = true, authError = null, resetMessage = null)
         }
 
-        auth.sendPasswordResetEmail(email)
-            .addOnCompleteListener { task ->
-
-                _uiState.update {
-                    it.copy(
-                        isLoading = false,
-                        authError = if (task.isSuccessful) null
-                        else "Could not send reset email. Please try again.",
-                        resetMessage = if (task.isSuccessful)
-                            "If an account exists, check your email for reset instructions."
-                        else null
-                    )
-                }
+        repository.resetPassword(email) { result ->
+            _uiState.update {
+                it.copy(
+                    isLoading = false,
+                    authError = if (result.isSuccess) null
+                    else "Could not send reset email. Please try again.",
+                    resetMessage = if (result.isSuccess)
+                        "If an account exists, check your email for reset instructions."
+                    else null
+                )
             }
+        }
     }
 }
