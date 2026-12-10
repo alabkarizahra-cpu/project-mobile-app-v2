@@ -1,8 +1,8 @@
 package ui.screens
 
 import androidx.lifecycle.ViewModel
-import data.repository.AuthRepository
-import data.repository.FirebaseAuthRepository
+import data.AuthRepository
+import data.FirebaseAuthRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
