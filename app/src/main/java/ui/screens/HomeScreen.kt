@@ -25,6 +25,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Explore
+import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Person
@@ -44,6 +45,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -62,7 +64,10 @@ import com.example.project_mobile_app.ui.theme.LocalLensGreen
 import com.example.project_mobile_app.ui.theme.LocalLensLightGreen
 import com.example.project_mobile_app.ui.theme.LocalLensWhite
 import com.example.project_mobile_app.ui.theme.ProjectmobileappTheme
-import androidx.compose.material.icons.filled.Groups
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.tasks.await
+
 private data class HomePlaceItem(
     val id: String,
     val title: String,
@@ -89,6 +94,34 @@ fun HomeScreen(
     var selectedCategory by remember { mutableStateOf("All") }
     var bookmarkedIds by remember { mutableStateOf(setOf("qaisariyah")) }
 
+    val auth = remember { FirebaseAuth.getInstance() }
+    val firestore = remember { FirebaseFirestore.getInstance() }
+    var userName by remember { mutableStateOf("there") }
+
+    LaunchedEffect(auth.currentUser?.uid) {
+        val currentUser = auth.currentUser
+        if (currentUser != null) {
+            try {
+                val doc = firestore.collection("users")
+                    .document(currentUser.uid)
+                    .get()
+                    .await()
+
+                val fullName = doc.getString("fullName")?.trim()
+                if (!fullName.isNullOrEmpty()) {
+                    // لعرض الاسم الأول فقط استخدمي: fullName.substringBefore(" ")
+                    userName = fullName
+                } else if (!currentUser.displayName.isNullOrBlank()) {
+                    userName = currentUser.displayName!!.trim()
+                }
+            } catch (_: Exception) {
+                if (!currentUser.displayName.isNullOrBlank()) {
+                    userName = currentUser.displayName!!.trim()
+                }
+            }
+        }
+    }
+
     val featuredPlace = HomePlaceItem(
         id = "qaisariyah",
         title = "Qaisariyah Souq",
@@ -101,16 +134,16 @@ fun HomeScreen(
 
     val nearbyPlaces = listOf(
         HomePlaceItem(
-            id = "ibrahim_palace",
+            id = "najd_village",
             title = "Ibrahim Palace",
             category = "Heritage",
             locationLabel = "1.8 km away • Heritage",
             rating = "4.7",
             durationLabel = "1 hour",
-            R.drawable.home_ibrahim_palace
+            imageRes = R.drawable.home_ibrahim_palace
         ),
         HomePlaceItem(
-            id = "palm_weaving",
+            id = "diriyah_crafts",
             title = "Palm-weaving workshop",
             category = "Crafts",
             locationLabel = "2.4 km away • Crafts",
@@ -144,7 +177,7 @@ fun HomeScreen(
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
-                        text = "Good morning, Noura",
+                        text = "Good morning, $userName",
                         style = MaterialTheme.typography.headlineMedium,
                         color = MaterialTheme.colorScheme.onBackground
                     )
@@ -479,25 +512,13 @@ private fun HomeBottomNavBar(
             label = { Text("Map", style = MaterialTheme.typography.labelSmall) },
             colors = itemColors
         )
-
         NavigationBarItem(
             selected = selectedTab == "community",
             onClick = onCommunityClick,
-            icon = {
-                Icon(
-                    Icons.Filled.Groups,
-                    contentDescription = "Community"
-                )
-            },
-            label = {
-                Text(
-                    "Community",
-                    style = MaterialTheme.typography.labelSmall
-                )
-            },
+            icon = { Icon(Icons.Filled.Groups, contentDescription = "Community") },
+            label = { Text("Community", style = MaterialTheme.typography.labelSmall) },
             colors = itemColors
         )
-
         NavigationBarItem(
             selected = selectedTab == "profile",
             onClick = onProfileClick,
