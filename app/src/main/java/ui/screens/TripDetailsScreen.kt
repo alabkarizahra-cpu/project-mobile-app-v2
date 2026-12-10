@@ -59,7 +59,12 @@ fun TripDetailsRoute(
             tripItinerary = state.itinerary,
             hasJoined = state.hasJoined,
             isJoining = state.isJoining,
-            joinError = state.joinError
+            joinError = state.joinError,
+            meetupPlace = state.meetupPlace,
+            meetupTime = state.meetupTime,
+            hostName = state.hostName,
+            durationLabel = state.durationLabel,
+            categories = state.categories
         )
     } else {
         Column(modifier = Modifier.padding(20.dp)) {
@@ -83,7 +88,12 @@ fun TripDetailsScreen(
     tripItinerary: List<String> = emptyList(),
     hasJoined: Boolean? = null,
     isJoining: Boolean = false,
-    joinError: String? = null
+    joinError: String? = null,
+    meetupPlace: String? = null,
+    meetupTime: String? = null,
+    hostName: String? = null,
+    durationLabel: String? = null,
+    categories: List<String> = emptyList()
 ) {
     val colors = MaterialTheme.colorScheme
     var showItinerary by rememberSaveable { mutableStateOf(false) }
@@ -171,7 +181,7 @@ fun TripDetailsScreen(
         Row(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            listOf("Heritage", "Food", "Crafts").forEach { category ->
+            categories.forEach { category ->
                 Surface(
                     color = colors.secondaryContainer,
                     shape = RoundedCornerShape(50)
@@ -208,10 +218,12 @@ fun TripDetailsScreen(
                     text = tripDateLabel
                 )
 
-                TripInformationRow(
-                    icon = Icons.Outlined.Schedule,
-                    text = "09:00–13:00 · 4 hours"
-                )
+                durationLabel?.takeIf { it.isNotBlank() }?.let { duration ->
+                    TripInformationRow(
+                        icon = Icons.Outlined.Schedule,
+                        text = duration
+                    )
+                }
 
                 TripInformationRow(
                     icon = Icons.Outlined.Groups,
@@ -219,43 +231,46 @@ fun TripDetailsScreen(
                 )
             }
         }
+        hostName?.trim()?.takeIf { it.isNotEmpty() }?.let { name ->
+            val initials = name.split(Regex("\\s+"))
+                .take(2)
+                .joinToString("") { it.first().uppercase() }
 
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .background(
-                        color = colors.secondaryContainer,
-                        shape = CircleShape
-                    ),
-                contentAlignment = Alignment.Center
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text(
-                    text = "OH",
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = colors.onSecondaryContainer
-                )
-            }
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .background(
+                            color = colors.secondaryContainer,
+                            shape = CircleShape
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = initials,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = colors.onSecondaryContainer
+                    )
+                }
 
-            Column(
-                verticalArrangement = Arrangement.spacedBy(3.dp)
-            ) {
-                Text(
-                    text = "Hosted by Omar Hassan",
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = colors.onBackground
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(
+                        text = "Hosted by $name",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.onBackground
+                    )
 
-                Text(
-                    text = "Local community host",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.onSurfaceVariant
-                )
+                    Text(
+                        text = "Local community host",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSurfaceVariant
+                    )
+                }
             }
         }
 
@@ -273,14 +288,17 @@ fun TripDetailsScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
-                    text = "Qaisariyah Souq main entrance",
+                    text = meetupPlace?.takeIf { it.isNotBlank() }
+                        ?: "Meeting point not available",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = colors.onPrimaryContainer
                 )
 
                 Text(
-                    text = "Al Koot, Al Hofuf · Arrive at 08:45",
+                    text = meetupTime?.takeIf { it.isNotBlank() }
+                        ?.let { "Arrive at $it" }
+                        ?: "Meeting time not available",
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.onPrimaryContainer
                 )
@@ -309,7 +327,17 @@ fun TripDetailsScreen(
             }
         }
 
-        TripSectionTitle("The morning ahead")
+        TripSectionTitle("Trip overview")
+
+        Text(
+            text = if (tripItinerary.isEmpty()) {
+                "No itinerary available yet."
+            } else {
+                tripItinerary.take(3).joinToString("\n")
+            },
+            style = MaterialTheme.typography.bodySmall,
+            color = colors.onSurfaceVariant
+        )
 
         Text(
             text = "09:00 Souq · 10:15 Ibrahim Palace · " +

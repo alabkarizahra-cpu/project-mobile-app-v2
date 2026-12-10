@@ -15,6 +15,11 @@ data class TripDetailsUiState(
     val hasJoined: Boolean? = null,
     val isJoining: Boolean = false,
     val joinError: String? = null,
+    val meetupPlace: String? = null,
+    val meetupTime: String? = null,
+    val hostName: String? = null,
+    val durationLabel: String? = null,
+    val categories: List<String> = emptyList(),
 )
 
 class TripDetailsViewModel : ViewModel() {
@@ -43,7 +48,12 @@ class TripDetailsViewModel : ViewModel() {
                 _uiState.value = TripDetailsUiState(
                     title = trip.title,
                     dateLabel = trip.dateLabel,
-                    itinerary = trip.itinerary
+                    itinerary = trip.itinerary,
+                    meetupPlace = trip.meetupPlace,
+                    meetupTime = trip.meetupTime,
+                    hostName = trip.hostName,
+                    durationLabel = trip.durationLabel,
+                    categories = trip.categories
                 )
 
                 repository.hasJoinedTrip(tripId)

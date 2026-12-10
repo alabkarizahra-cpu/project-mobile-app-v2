@@ -10,7 +10,12 @@ import com.google.firebase.firestore.FieldValue
 data class TripDetails(
     val title: String,
     val dateLabel: String,
-    val itinerary: List<String> = emptyList()
+    val itinerary: List<String> = emptyList(),
+    val meetupPlace: String? = null,
+    val meetupTime: String? = null,
+    val hostName: String? = null,
+    val durationLabel: String? = null,
+    val categories: List<String> = emptyList()
 )
 class TripRepository {
     private val firestore = FirebaseFirestore.getInstance()
@@ -48,7 +53,16 @@ class TripRepository {
                 TripDetails(
                     title = title,
                     dateLabel = dateLabel,
-                    itinerary = itinerary
+                    itinerary = itinerary,
+                    meetupPlace = document.getString("meetupPlace"),
+                    meetupTime = document.getString("meetupTime"),
+                    hostName = document.getString("hostName")?.takeIf { it.isNotBlank()},
+                    durationLabel = document.getString("durationLabel")?.takeIf { it.isNotBlank()
+                    },
+                    categories = (document.get("categories") as? List<*>)
+                        .orEmpty()
+                        .filterIsInstance<String>()
+                        .filter { it.isNotBlank() }
                 )
             }
     }
