@@ -1,7 +1,4 @@
-
 package ui.screens
-
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -13,11 +10,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -28,22 +25,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.project_mobile_app.ui.theme.ProjectmobileappTheme
 
-// Temporary shared favorites state.
-// Replace with Firebase Repository later.
-
+// Kept for backward compatibility if referenced by detail screens
 object ExperienceFavorites {
-
     var ids by mutableStateOf(emptySet<String>())
         private set
 
     fun toggle(id: String) {
-        ids = if (id in ids) {
-            ids - id
-        } else {
-            ids + id
-        }
+        ids = if (id in ids) ids - id else ids + id
     }
 
     fun remove(id: String) {
@@ -58,7 +49,42 @@ private data class SavedItineraryItem(
     val durationLabel: String
 )
 
-@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SavedPlacesRoute(
+    viewModel: SavedPlacesViewModel = viewModel(),
+    onNavigateToHome: () -> Unit = {},
+    onNavigateToExplore: () -> Unit = {},
+    onNavigateToMap: () -> Unit = {},
+    onNavigateToCommunity: () -> Unit = {},
+    onNavigateToProfile: () -> Unit = {},
+    onNavigateToBuildMyDay: () -> Unit = {},
+    onNavigateToExperienceDetails: (String) -> Unit = {},
+    onNavigateToItineraryResult: (String) -> Unit = {},
+    onBackClick: () -> Unit = {}
+) {
+    val uiState by viewModel.uiState.collectAsState()
+
+    LaunchedEffect(Unit) {
+        viewModel.loadSavedPlaces()
+    }
+
+    SavedPlacesScreenContent(
+        uiState = uiState,
+        onSelectTopTab = viewModel::onSelectTopTab,
+        onSelectCategory = viewModel::onSelectCategory,
+        onRemoveSavedPlace = viewModel::removeSavedPlace,
+        onNavigateToHome = onNavigateToHome,
+        onNavigateToExplore = onNavigateToExplore,
+        onNavigateToMap = onNavigateToMap,
+        onNavigateToCommunity = onNavigateToCommunity,
+        onNavigateToProfile = onNavigateToProfile,
+        onNavigateToBuildMyDay = onNavigateToBuildMyDay,
+        onNavigateToExperienceDetails = onNavigateToExperienceDetails,
+        onNavigateToItineraryResult = onNavigateToItineraryResult,
+        onBackClick = onBackClick
+    )
+}
+
 @Composable
 fun SavedPlacesScreen(
     onNavigateToHome: () -> Unit = {},
@@ -71,15 +97,36 @@ fun SavedPlacesScreen(
     onNavigateToItineraryResult: (String) -> Unit = {},
     onBackClick: () -> Unit = {}
 ) {
+    SavedPlacesRoute(
+        onNavigateToHome = onNavigateToHome,
+        onNavigateToExplore = onNavigateToExplore,
+        onNavigateToMap = onNavigateToMap,
+        onNavigateToCommunity = onNavigateToCommunity,
+        onNavigateToProfile = onNavigateToProfile,
+        onNavigateToBuildMyDay = onNavigateToBuildMyDay,
+        onNavigateToExperienceDetails = onNavigateToExperienceDetails,
+        onNavigateToItineraryResult = onNavigateToItineraryResult,
+        onBackClick = onBackClick
+    )
+}
 
-    var selectedTopTab by rememberSaveable {
-        mutableStateOf("Places")
-    }
-
-    var selectedCategory by rememberSaveable {
-        mutableStateOf("All")
-    }
-
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SavedPlacesScreenContent(
+    uiState: SavedPlacesUiState,
+    onSelectTopTab: (String) -> Unit = {},
+    onSelectCategory: (String) -> Unit = {},
+    onRemoveSavedPlace: (String) -> Unit = {},
+    onNavigateToHome: () -> Unit = {},
+    onNavigateToExplore: () -> Unit = {},
+    onNavigateToMap: () -> Unit = {},
+    onNavigateToCommunity: () -> Unit = {},
+    onNavigateToProfile: () -> Unit = {},
+    onNavigateToBuildMyDay: () -> Unit = {},
+    onNavigateToExperienceDetails: (String) -> Unit = {},
+    onNavigateToItineraryResult: (String) -> Unit = {},
+    onBackClick: () -> Unit = {}
+) {
     val categories = listOf(
         "All",
         "Heritage",
@@ -89,28 +136,11 @@ fun SavedPlacesScreen(
         "Nature"
     )
 
-    val allPlaces =
-        (RiyadhDemoData.places +
-                AdditionalExperienceData.places)
-            .distinctBy { it.id }
-
-    val savedPlaces = allPlaces.filter {
-        it.id in ExperienceFavorites.ids
+    val filteredPlaces = uiState.savedPlaces.filter { place ->
+        uiState.selectedCategory == "All" ||
+                place.filterCategory.equals(uiState.selectedCategory, ignoreCase = true) ||
+                place.categoryBadge.contains(uiState.selectedCategory, ignoreCase = true)
     }
-
-    val filteredPlaces = savedPlaces.filter { place ->
-        selectedCategory == "All" ||
-                place.filterCategory.equals(
-                    selectedCategory,
-                    ignoreCase = true
-                ) ||
-                place.categoryBadge.contains(
-                    selectedCategory,
-                    ignoreCase = true
-                )
-    }
-
-    // Existing itinerary demo data preserved.
 
     val savedItineraries = listOf(
         SavedItineraryItem(
@@ -129,7 +159,6 @@ fun SavedPlacesScreen(
 
     Scaffold(
         containerColor = ScreenBg,
-
         topBar = {
             TopAppBar(
                 title = {
@@ -153,7 +182,6 @@ fun SavedPlacesScreen(
                 )
             )
         },
-
         bottomBar = {
             SavedBottomNavBar(
                 onHomeClick = onNavigateToHome,
@@ -163,27 +191,16 @@ fun SavedPlacesScreen(
                 onProfileClick = onNavigateToProfile
             )
         }
-
     ) { paddingValues ->
-
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues),
-
             contentPadding = PaddingValues(16.dp),
-
-            verticalArrangement =
-                Arrangement.spacedBy(14.dp)
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-
             item {
-
-                Column(
-                    verticalArrangement =
-                        Arrangement.spacedBy(6.dp)
-                ) {
-
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
                         text = "YOUR COLLECTION",
                         fontSize = 11.sp,
@@ -191,14 +208,12 @@ fun SavedPlacesScreen(
                         color = PrimaryGreen,
                         letterSpacing = 1.sp
                     )
-
                     Text(
                         text = "Your saved places",
                         fontSize = 26.sp,
                         fontWeight = FontWeight.Bold,
                         color = DarkText
                     )
-
                     Text(
                         text = "Keep your favorite experiences in one place.",
                         fontSize = 13.sp,
@@ -208,111 +223,68 @@ fun SavedPlacesScreen(
             }
 
             item {
-
                 Surface(
                     shape = RoundedCornerShape(14.dp),
                     color = Color.White,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-
                     Row(
                         modifier = Modifier.padding(5.dp),
-                        horizontalArrangement =
-                            Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-
-                        listOf("Places", "Itineraries")
-                            .forEach { tab ->
-
-                                val selected =
-                                    selectedTopTab == tab
-
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .clip(
-                                            RoundedCornerShape(10.dp)
-                                        )
-                                        .background(
-                                            if (selected)
-                                                PrimaryGreen
-                                            else
-                                                Color.White
-                                        )
-                                        .clickable {
-                                            selectedTopTab = tab
-                                        }
-                                        .padding(vertical = 12.dp),
-
-                                    contentAlignment =
-                                        Alignment.Center
-                                ) {
-
-                                    Text(
-                                        text = tab,
-                                        color = if (selected)
-                                            Color.White
-                                        else
-                                            DarkText,
-                                        fontWeight =
-                                            FontWeight.SemiBold,
-                                        fontSize = 14.sp
-                                    )
-                                }
+                        listOf("Places", "Itineraries").forEach { tab ->
+                            val selected = uiState.selectedTopTab == tab
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(if (selected) PrimaryGreen else Color.White)
+                                    .clickable { onSelectTopTab(tab) }
+                                    .padding(vertical = 12.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = tab,
+                                    color = if (selected) Color.White else DarkText,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 14.sp
+                                )
                             }
+                        }
                     }
                 }
             }
 
-            if (selectedTopTab == "Places") {
-
+            if (uiState.selectedTopTab == "Places") {
                 item {
-
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .horizontalScroll(
-                                rememberScrollState()
-                            ),
-
-                        horizontalArrangement =
-                            Arrangement.spacedBy(8.dp)
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-
                         categories.forEach { category ->
-
                             FilterChip(
-
-                                selected =
-                                    selectedCategory == category,
-
-                                onClick = {
-                                    selectedCategory = category
-                                },
-
+                                selected = uiState.selectedCategory == category,
+                                onClick = { onSelectCategory(category) },
                                 label = {
                                     Text(
                                         text = category,
                                         fontSize = 12.sp
                                     )
                                 },
-
-                                colors =
-                                    FilterChipDefaults.filterChipColors(
-                                        containerColor = Color.White,
-                                        labelColor = DarkText,
-                                        selectedContainerColor =
-                                            PrimaryGreen,
-                                        selectedLabelColor =
-                                            Color.White
-                                    )
+                                colors = FilterChipDefaults.filterChipColors(
+                                    containerColor = Color.White,
+                                    labelColor = DarkText,
+                                    selectedContainerColor = PrimaryGreen,
+                                    selectedLabelColor = Color.White
+                                )
                             )
                         }
                     }
                 }
 
                 item {
-
                     Text(
                         text = "${filteredPlaces.size} saved places",
                         fontSize = 18.sp,
@@ -321,59 +293,54 @@ fun SavedPlacesScreen(
                     )
                 }
 
-                if (filteredPlaces.isEmpty()) {
-
+                if (uiState.isLoading) {
                     item {
-
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 24.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            CircularProgressIndicator(color = PrimaryGreen)
+                        }
+                    }
+                } else if (filteredPlaces.isEmpty()) {
+                    item {
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(18.dp),
                             color = Color.White
                         ) {
-
                             Column(
                                 modifier = Modifier.padding(28.dp),
-                                horizontalAlignment =
-                                    Alignment.CenterHorizontally,
-
-                                verticalArrangement =
-                                    Arrangement.spacedBy(12.dp)
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-
                                 Icon(
-                                    imageVector =
-                                        Icons.Outlined.BookmarkBorder,
+                                    imageVector = Icons.Outlined.BookmarkBorder,
                                     contentDescription = null,
                                     tint = PrimaryGreen,
                                     modifier = Modifier.size(44.dp)
                                 )
-
                                 Text(
-                                    text = if (savedPlaces.isEmpty())
+                                    text = if (uiState.savedPlaces.isEmpty())
                                         "No saved places yet"
                                     else
                                         "No places in this category",
-
                                     fontSize = 18.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = DarkText
                                 )
-
                                 Text(
-                                    text = "Discover experiences and save the places you love.",
+                                    text = uiState.errorMessage
+                                        ?: "Discover experiences and save the places you love.",
                                     fontSize = 13.sp,
                                     color = MutedText
                                 )
-
                                 Button(
                                     onClick = onNavigateToExplore,
-                                    colors =
-                                        ButtonDefaults.buttonColors(
-                                            containerColor =
-                                                PrimaryGreen
-                                        ),
-                                    shape =
-                                        RoundedCornerShape(12.dp)
+                                    colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen),
+                                    shape = RoundedCornerShape(12.dp)
                                 ) {
                                     Text("Explore places")
                                 }
@@ -386,26 +353,14 @@ fun SavedPlacesScreen(
                     items = filteredPlaces,
                     key = { it.id }
                 ) { place ->
-
                     SavedExperienceCard(
                         place = place,
-
-                        onRemoveClick = {
-                            ExperienceFavorites.remove(place.id)
-                        },
-
-                        onDetailsClick = {
-                            onNavigateToExperienceDetails(
-                                place.id
-                            )
-                        }
+                        onRemoveClick = { onRemoveSavedPlace(place.id) },
+                        onDetailsClick = { onNavigateToExperienceDetails(place.id) }
                     )
                 }
-
             } else {
-
                 item {
-
                     Text(
                         text = "Your itineraries",
                         fontSize = 18.sp,
@@ -418,44 +373,26 @@ fun SavedPlacesScreen(
                     items = savedItineraries,
                     key = { it.id }
                 ) { itinerary ->
-
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable {
-                                onNavigateToItineraryResult(
-                                    itinerary.id
-                                )
-                            },
-
+                            .clickable { onNavigateToItineraryResult(itinerary.id) },
                         shape = RoundedCornerShape(16.dp),
                         color = Color.White,
                         shadowElevation = 1.dp
                     ) {
-
                         Column(
                             modifier = Modifier.padding(16.dp),
-                            verticalArrangement =
-                                Arrangement.spacedBy(10.dp)
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-
-                            Row(
-                                verticalAlignment =
-                                    Alignment.CenterVertically
-                            ) {
-
+                            Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(
-                                    imageVector =
-                                        Icons.Outlined.Map,
+                                    imageVector = Icons.Outlined.Map,
                                     contentDescription = null,
                                     tint = PrimaryGreen,
                                     modifier = Modifier.size(24.dp)
                                 )
-
-                                Spacer(
-                                    modifier = Modifier.width(10.dp)
-                                )
-
+                                Spacer(modifier = Modifier.width(10.dp))
                                 Text(
                                     text = itinerary.title,
                                     modifier = Modifier.weight(1f),
@@ -469,13 +406,11 @@ fun SavedPlacesScreen(
                                     tint = PrimaryGreen
                                 )
                             }
-
                             Text(
                                 text = itinerary.stopsSummary,
                                 fontSize = 13.sp,
                                 color = MutedText
                             )
-
                             Text(
                                 text = itinerary.durationLabel,
                                 fontSize = 13.sp,
@@ -488,61 +423,42 @@ fun SavedPlacesScreen(
             }
 
             item {
-
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     color = SelectedChipBg,
                     shape = RoundedCornerShape(18.dp)
                 ) {
-
                     Column(
                         modifier = Modifier.padding(18.dp),
-                        verticalArrangement =
-                            Arrangement.spacedBy(10.dp)
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-
                         Text(
                             text = "Turn inspiration into a day",
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
                             color = PrimaryGreen
                         )
-
                         Text(
                             text = "Combine your saved spots into a personalized itinerary.",
                             fontSize = 13.sp,
                             color = DarkText
                         )
-
                         Button(
                             onClick = onNavigateToBuildMyDay,
-
                             modifier = Modifier.fillMaxWidth(),
-
-                            colors =
-                                ButtonDefaults.buttonColors(
-                                    containerColor =
-                                        PrimaryGreen
-                                ),
-
+                            colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen),
                             shape = RoundedCornerShape(12.dp)
                         ) {
-
                             Text("Build My Day")
                             Spacer(modifier = Modifier.width(8.dp))
-                            Icon(
-                                Icons.Default.ChevronRight,
-                                contentDescription = null
-                            )
+                            Icon(Icons.Default.ChevronRight, contentDescription = null)
                         }
                     }
                 }
             }
 
             item {
-                Spacer(
-                    modifier = Modifier.height(16.dp)
-                )
+                Spacer(modifier = Modifier.height(16.dp))
             }
         }
     }
@@ -554,87 +470,58 @@ private fun SavedExperienceCard(
     onRemoveClick: () -> Unit,
     onDetailsClick: () -> Unit
 ) {
-
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
         color = Color.White,
         shadowElevation = 2.dp
     ) {
-
         Column(
             modifier = Modifier.padding(14.dp),
-            verticalArrangement =
-                Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Image(
-                    painter = painterResource(
-                        id = place.imageRes
-                    ),
-
+                    painter = painterResource(id = place.imageRes),
                     contentDescription = place.title,
                     contentScale = ContentScale.Crop,
-
                     modifier = Modifier
                         .size(88.dp)
                         .clip(RoundedCornerShape(12.dp))
-                        .clickable {
-                            onDetailsClick()
-                        }
+                        .clickable { onDetailsClick() }
                 )
 
-                Spacer(
-                    modifier = Modifier.width(12.dp)
-                )
+                Spacer(modifier = Modifier.width(12.dp))
 
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement =
-                        Arrangement.spacedBy(5.dp)
+                    verticalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
-
                     Text(
                         text = place.categoryBadge,
                         fontSize = 11.sp,
                         color = PrimaryGreen
                     )
-
                     Text(
                         text = place.title,
                         fontSize = 17.sp,
                         fontWeight = FontWeight.Bold,
                         color = DarkText
                     )
-
-                    Row(
-                        verticalAlignment =
-                            Alignment.CenterVertically
-                    ) {
-
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
-                            imageVector =
-                                Icons.Outlined.LocationOn,
+                            imageVector = Icons.Outlined.LocationOn,
                             contentDescription = null,
                             tint = PrimaryGreen,
                             modifier = Modifier.size(15.dp)
                         )
-
-                        Spacer(
-                            modifier = Modifier.width(4.dp)
-                        )
-
+                        Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             text = place.locationText,
                             fontSize = 12.sp,
                             color = MutedText
                         )
                     }
-
                     Text(
                         text = "★ ${place.rating}",
                         fontSize = 13.sp,
@@ -643,17 +530,10 @@ private fun SavedExperienceCard(
                     )
                 }
 
-                IconButton(
-                    onClick = onRemoveClick
-                ) {
-
+                IconButton(onClick = onRemoveClick) {
                     Icon(
-                        imageVector =
-                            Icons.Filled.Bookmark,
-
-                        contentDescription =
-                            "Remove from favorites",
-
+                        imageVector = Icons.Filled.Bookmark,
+                        contentDescription = "Remove from favorites",
                         tint = PrimaryGreen
                     )
                 }
@@ -664,7 +544,6 @@ private fun SavedExperienceCard(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp)
             ) {
-
                 Text(
                     text = "View details",
                     color = PrimaryGreen,
@@ -690,7 +569,6 @@ private fun SavedBottomNavBar(
     onCommunityClick: () -> Unit,
     onProfileClick: () -> Unit
 ) {
-
     val items = listOf(
         Triple("Home", Icons.Filled.Home, onHomeClick),
         Triple("Explore", Icons.Filled.Explore, onExploreClick),
@@ -699,38 +577,20 @@ private fun SavedBottomNavBar(
         Triple("Profile", Icons.Filled.Person, onProfileClick)
     )
 
-    NavigationBar(
-        containerColor = Color.White
-    ) {
-
+    NavigationBar(containerColor = Color.White) {
         items.forEach { (label, icon, action) ->
-
             NavigationBarItem(
                 selected = false,
                 onClick = action,
-
-                icon = {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = label
-                    )
-                },
-
-                label = {
-                    Text(
-                        text = label,
-                        fontSize = 11.sp
-                    )
-                },
-
-                colors =
-                    NavigationBarItemDefaults.colors(
-                        unselectedIconColor = MutedText,
-                        unselectedTextColor = MutedText,
-                        selectedIconColor = PrimaryGreen,
-                        selectedTextColor = PrimaryGreen,
-                        indicatorColor = SelectedChipBg
-                    )
+                icon = { Icon(imageVector = icon, contentDescription = label) },
+                label = { Text(text = label, fontSize = 11.sp) },
+                colors = NavigationBarItemDefaults.colors(
+                    unselectedIconColor = MutedText,
+                    unselectedTextColor = MutedText,
+                    selectedIconColor = PrimaryGreen,
+                    selectedTextColor = PrimaryGreen,
+                    indicatorColor = SelectedChipBg
+                )
             )
         }
     }
@@ -739,8 +599,9 @@ private fun SavedBottomNavBar(
 @Preview(showBackground = true)
 @Composable
 private fun SavedPlacesScreenPreview() {
-
     ProjectmobileappTheme {
-        SavedPlacesScreen()
+        SavedPlacesScreenContent(
+            uiState = SavedPlacesUiState(savedPlaces = RiyadhDemoData.places.take(2))
+        )
     }
 }
