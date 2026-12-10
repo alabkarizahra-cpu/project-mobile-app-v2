@@ -27,6 +27,43 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.lifecycle.viewmodel.compose.viewModel
+
+@Composable
+fun ProfileRoute(
+    onSavedPlacesClick: () -> Unit = {},
+    onMyTripsClick: () -> Unit = {},
+    onJournalClick: () -> Unit = {},
+    onReviewsClick: () -> Unit = {},
+    onAccountClick: () -> Unit = {},
+    onSettingsClick: () -> Unit = {},
+    onEditInterestsClick: () -> Unit = {},
+    onManageExperiencesClick: () -> Unit = {},
+    onNavigateToHome: () -> Unit = {},
+    onNavigateToExplore: () -> Unit = {},
+    onNavigateToMap: () -> Unit = {},
+    onNavigateToCommunity: () -> Unit = {},
+    profileViewModel: ProfileViewModel = viewModel()
+) {
+    ProfileScreen(
+        onSavedPlacesClick = onSavedPlacesClick,
+        onMyTripsClick = onMyTripsClick,
+        onJournalClick = onJournalClick,
+        onReviewsClick = onReviewsClick,
+        onAccountClick = onAccountClick,
+        onSettingsClick = onSettingsClick,
+        onEditInterestsClick = onEditInterestsClick,
+        onManageExperiencesClick = onManageExperiencesClick,
+        onNavigateToHome = onNavigateToHome,
+        onNavigateToExplore = onNavigateToExplore,
+        onNavigateToMap = onNavigateToMap,
+        onNavigateToCommunity = onNavigateToCommunity,
+        profileName = profileViewModel.profileName
+    )
+}
+
 @Composable
 fun ProfileScreen(
     onSavedPlacesClick: () -> Unit = {},
@@ -40,9 +77,16 @@ fun ProfileScreen(
     onNavigateToHome: () -> Unit = {},
     onNavigateToExplore: () -> Unit = {},
     onNavigateToMap: () -> Unit = {},
-    onNavigateToCommunity: () -> Unit = {}
+    onNavigateToCommunity: () -> Unit = {},
+profileName: String = "Guest"
 ) {
     val colors = MaterialTheme.colorScheme
+    val profileInitials = profileName.trim()
+        .split(Regex("\\s+"))
+        .filter { it.isNotEmpty() }
+        .take(2)
+        .joinToString("") { it.first().uppercase() }
+        .ifEmpty { "G" }
     var showEditInterests by rememberSaveable {
         mutableStateOf(false)
     }
@@ -184,7 +228,7 @@ fun ProfileScreen(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "NA",
+                    text = profileInitials,
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold,
                     color = colors.onSecondaryContainer
@@ -192,7 +236,7 @@ fun ProfileScreen(
             }
 
             Text(
-                text = "Noura Al Saleh",
+                text = profileName,
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 color = colors.onBackground

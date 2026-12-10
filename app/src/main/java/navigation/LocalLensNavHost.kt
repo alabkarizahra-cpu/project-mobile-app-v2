@@ -31,6 +31,9 @@ import ui.screens.MyReviewsPhotosScreen
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateListOf
 import ui.screens.UserExperienceReview
+import ui.screens.ProfileRoute
+import ui.screens.TravelJournalRoute
+import ui.screens.TripDetailsRoute
 object LocalLensRoutes {
     const val Splash = "splash"
     const val Onboarding = "onboarding"
@@ -302,7 +305,7 @@ fun LocalLensNavHost() {
         }
         // Profile Screen
         composable(LocalLensRoutes.Profile) {
-            ProfileScreen(
+            ProfileRoute(
                 onNavigateToHome = {
                     navController.navigate(LocalLensRoutes.Home) {
                         popUpTo(LocalLensRoutes.Home) {
@@ -399,7 +402,7 @@ fun LocalLensNavHost() {
         }
         // Travel Journal Screen
         composable(LocalLensRoutes.TravelJournal) {
-            TravelJournalScreen(
+            TravelJournalRoute(
                 onBackClick = {
                     navController.popBackStack()
                 },
@@ -427,8 +430,20 @@ fun LocalLensNavHost() {
             )
         }
         // Trip Details Screen
-        composable(LocalLensRoutes.TripDetails) {
-            TripDetailsScreen(
+        composable(
+            route = "${LocalLensRoutes.TripDetails}?tripId={tripId}",
+            arguments = listOf(
+                navArgument("tripId") {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                }
+            )
+        ) { backStackEntry ->
+            val tripId = backStackEntry.arguments?.getString("tripId")
+            TripDetailsRoute(
+                tripId = tripId,
+
                 onBackClick = {
                     navController.popBackStack()
                 },
@@ -517,7 +532,9 @@ fun LocalLensNavHost() {
                 },
 
                 onTripClick = { tripId ->
-                    navController.navigate(LocalLensRoutes.TripDetails)
+                    navController.navigate(
+                        "${LocalLensRoutes.TripDetails}?tripId=${Uri.encode(tripId.toString())}"
+                    )
                 }
             )
         }
@@ -541,7 +558,9 @@ fun LocalLensNavHost() {
                     navController.popBackStack()
                 },
                 onTripClick = { tripId ->
-                    navController.navigate(LocalLensRoutes.TripDetails)
+                    navController.navigate(
+                        "${LocalLensRoutes.TripDetails}?tripId=${Uri.encode(tripId.toString())}"
+                    )
                 }
             )
         }

@@ -11,6 +11,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -19,22 +25,68 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.project_mobile_app.R
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
+
+@Composable
+fun TripDetailsRoute(
+    tripId: String?,
+    onBackClick: () -> Unit = {},
+    onShareClick: () -> Unit = {},
+    onMeetupLocationClick: () -> Unit = {},
+    onItineraryClick: () -> Unit = {},
+    onJoinTripClick: () -> Unit = {},
+    tripViewModel: TripDetailsViewModel = viewModel()
+) {
+    val state by tripViewModel.uiState.collectAsState()
+
+    LaunchedEffect(tripId) {
+        tripViewModel.loadTrip(tripId)
+    }
+
+    val title = state.title
+    val dateLabel = state.dateLabel
+
+    if (title != null && dateLabel != null) {
+        TripDetailsScreen(
+            onBackClick = onBackClick,
+            onShareClick = onShareClick,
+            onMeetupLocationClick = onMeetupLocationClick,
+            onItineraryClick = onItineraryClick,
+            onJoinTripClick = { tripViewModel.joinTrip(tripId, onJoinTripClick) },
+            tripTitle = title,
+            tripDateLabel = dateLabel,
+            tripItinerary = state.itinerary,
+            hasJoined = state.hasJoined,
+            isJoining = state.isJoining,
+            joinError = state.joinError
+        )
+    } else {
+        Column(modifier = Modifier.padding(20.dp)) {
+            TextButton(onClick = onBackClick) {
+                Text("Back")
+            }
+            Text(state.errorMessage ?: "Loading trip…")
+        }
+    }
+}
+
 @Composable
 fun TripDetailsScreen(
     onBackClick: () -> Unit = {},
     onShareClick: () -> Unit = {},
     onMeetupLocationClick: () -> Unit = {},
     onItineraryClick: () -> Unit = {},
-    onJoinTripClick: () -> Unit = {}
+    onJoinTripClick: () -> Unit = {},
+    tripTitle: String = "Al Ahsa Heritage Morning",
+    tripDateLabel: String = "Saturday, 17 October 2026",
+    tripItinerary: List<String> = emptyList(),
+    hasJoined: Boolean? = null,
+    isJoining: Boolean = false,
+    joinError: String? = null
 ) {
     val colors = MaterialTheme.colorScheme
     var showItinerary by rememberSaveable { mutableStateOf(false) }
-    var hasJoined by rememberSaveable { mutableStateOf(false) }
 
     if (showItinerary) {
         AlertDialog(
@@ -45,12 +97,13 @@ fun TripDetailsScreen(
                     modifier = Modifier.verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Text("08:45 · Meet at Qaisariyah Souq main entrance")
-                    Text("09:00 · Explore Qaisariyah Souq")
-                    Text("10:15 · Visit Ibrahim Palace")
-                    Text("11:30 · Palm-weaving workshop")
-                    Text("12:30 · Flexible break")
-                    Text("13:00 · End of trip")
+                    if (tripItinerary.isEmpty()) {
+                        Text("No itinerary available yet.")
+                    } else {
+                        tripItinerary.forEach { stop ->
+                            Text(stop)
+                        }
+                    }
                 }
             },
             confirmButton = {
@@ -60,6 +113,7 @@ fun TripDetailsScreen(
             }
         )
     }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -108,7 +162,7 @@ fun TripDetailsScreen(
         )
 
         Text(
-            text = "Al Ahsa Heritage Morning",
+            text = tripTitle,
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
             color = colors.onBackground
@@ -151,7 +205,7 @@ fun TripDetailsScreen(
             ) {
                 TripInformationRow(
                     icon = Icons.Outlined.CalendarMonth,
-                    text = "Saturday, 17 October 2026"
+                    text = tripDateLabel
                 )
 
                 TripInformationRow(
@@ -310,20 +364,15 @@ fun TripDetailsScreen(
         }
 
         Button(
-            onClick = {
-                if (!hasJoined) {
-                    hasJoined = true
-                    onJoinTripClick()
-                }
-            },
-            enabled = !hasJoined,
+            onClick = onJoinTripClick,
+            enabled = hasJoined == false && !isJoining,
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 50.dp),
             shape = RoundedCornerShape(10.dp)
         ) {
             Icon(
-                imageVector = if (hasJoined) {
+                imageVector = if (hasJoined == true) {
                     Icons.Outlined.Check
                 } else {
                     Icons.Outlined.Groups
@@ -335,13 +384,19 @@ fun TripDetailsScreen(
             Spacer(modifier = Modifier.width(8.dp))
 
             Text(
-                text = if (hasJoined) {
-                    "Joined"
-                } else {
-                    "Join trip · 4 spaces left"
+                text = when {
+                    hasJoined == true -> "Joined"
+                    isJoining -> "Joining…"
+                    hasJoined == null && joinError != null -> "Join status unavailable"
+                    hasJoined == null -> "Checking join status…"
+                    else -> "Join trip"
                 },
                 fontWeight = FontWeight.SemiBold
             )
+        }
+
+        joinError?.let { message ->
+            Text(text = message, color = colors.error)
         }
 
         Spacer(modifier = Modifier.height(8.dp))
