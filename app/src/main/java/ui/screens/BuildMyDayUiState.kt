@@ -11,6 +11,7 @@ data class BuildMyDayUiState(
     val showResult: Boolean = false,
     val selectedTab: Int = 0,
     val generation: Int = 0,
+    val itinerary: GeneratedItinerary? = null,
     val isSaving: Boolean = false,
     val savedItineraryId: String? = null,
     val message: String? = null

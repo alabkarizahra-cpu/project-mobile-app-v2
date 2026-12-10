@@ -53,50 +53,6 @@ private val ResultBeige = Color(0xFFF3E8D6)
 private val ResultText = Color(0xFF1F2933)
 private val ResultMuted = Color(0xFF6D7890)
 
-private data class ResultPlace(
-    val nameId: Int,
-    val category: String,
-    val descriptionId: Int,
-    val imageName: String,
-    val mapLabelId: Int = nameId,
-    val mapsQuery: String? = null
-)
-
-private val resultCatalog = listOf(
-    ResultPlace(
-        nameId = R.string.itinerary_souq,
-        category = "Food",
-        descriptionId = R.string.itinerary_souq_detail,
-        imageName = "qaisariyah_souq",
-        mapsQuery = "Qaisariyah Souq, Al Hofuf, Saudi Arabia"
-    ),
-    ResultPlace(
-        nameId = R.string.itinerary_palace,
-        category = "Heritage",
-        descriptionId = R.string.itinerary_palace_detail,
-        imageName = "ibrahim_palace",
-        mapsQuery = "Ibrahim Palace, Al Hofuf, Saudi Arabia"
-    ),
-    ResultPlace(
-        nameId = R.string.itinerary_workshop,
-        category = "Crafts",
-        descriptionId = R.string.itinerary_workshop_detail,
-        imageName = "palm_workshop",
-        mapLabelId = R.string.itinerary_workshop_short
-    ),
-    ResultPlace(
-        nameId = R.string.itinerary_nature_stop,
-        category = "Nature",
-        descriptionId = R.string.itinerary_nature_detail,
-        imageName = "nature_stop"
-    ),
-    ResultPlace(
-        nameId = R.string.itinerary_art_stop,
-        category = "Arts",
-        descriptionId = R.string.itinerary_art_detail,
-        imageName = "art_exhibition"
-    )
-)
 
 @Composable
 fun ItineraryResultScreen(
@@ -110,7 +66,13 @@ fun ItineraryResultScreen(
     selectedTab: Int = 0,
     generation: Int = 0,
     onTabChanged: (Int) -> Unit = {},
-    onRegenerate: () -> Unit = {}
+    onRegenerate: () -> Unit = {},
+    itinerary: GeneratedItinerary = ItineraryPlanner.generate(
+        interests = interests,
+        durationHours = durationHours,
+        startMinutes = startMinutes,
+        generation = generation
+    )
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -121,32 +83,16 @@ fun ItineraryResultScreen(
         scope.launch { snackbar.showSnackbar(message) }
     }
 
-    val candidates = resultCatalog.filter { it.category in interests }
-    val safeHours = durationHours.coerceIn(2, 6)
-    val maximumStops = when (safeHours) {
-        2 -> 1
-        3, 4 -> 3
-        else -> 5
-    }
-
-    val stops = if (candidates.isEmpty()) {
-        emptyList()
-    } else {
-        val shift = Math.floorMod(generation, candidates.size)
-        (candidates.drop(shift) + candidates.take(shift)).take(maximumStops)
-    }
-
-    val totalMinutes = safeHours * 60
-    val travelMinutes = (stops.size - 1).coerceAtLeast(0) * 15
-    val visitMinutes = if (stops.isEmpty()) {
-        0
-    } else {
-        minOf(60, (totalMinutes - travelMinutes - 30).coerceAtLeast(0) / stops.size)
-    }
-    val visitsTotal = stops.size * visitMinutes
-    val flexibleMinutes = totalMinutes - visitsTotal - travelMinutes
-    val endMinutes = startMinutes + totalMinutes
-    val breakStart = startMinutes + visitsTotal + travelMinutes
+    val candidates = itinerary.candidates
+    val stops = itinerary.stops
+    val safeHours = itinerary.safeHours
+    val totalMinutes = itinerary.totalMinutes
+    val travelMinutes = itinerary.travelMinutes
+    val visitMinutes = itinerary.visitMinutes
+    val visitsTotal = itinerary.visitsTotal
+    val flexibleMinutes = itinerary.flexibleMinutes
+    val endMinutes = itinerary.endMinutes
+    val breakStart = itinerary.breakStart
     val endTime = itineraryTime(endMinutes)
     val editAction = onEditPlan ?: onBack
 

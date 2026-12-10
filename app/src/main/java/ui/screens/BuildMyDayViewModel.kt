@@ -29,10 +29,27 @@ class BuildMyDayViewModel(
             showResult = savedStateHandle["showResult"] ?: false,
             selectedTab = savedStateHandle["selectedTab"] ?: 0,
             generation = savedStateHandle["generation"] ?: 0
-        )
+        ).let { state ->
+            if (state.showResult) {
+                state.copy(itinerary = generatePlan(state))
+            } else {
+                state
+            }
+        }
     )
 
     val uiState = _uiState.asStateFlow()
+
+    private fun generatePlan(
+        state: BuildMyDayUiState,
+        generation: Int = state.generation
+    ): GeneratedItinerary =
+        ItineraryPlanner.generate(
+            interests = state.selectedInterests,
+            durationHours = state.selectedHours,
+            startMinutes = state.startMinutes,
+            generation = generation
+        )
 
     fun onEvent(event: BuildMyDayEvent) {
         _uiState.update { state ->
@@ -83,6 +100,8 @@ class BuildMyDayViewModel(
                         state.copy(
                             showResult = true,
                             generation = 0,
+                            itinerary = generatePlan(state, 0),
+                            savedItineraryId = null,
                             selectedTab = 0,
                             message = null
                         )
@@ -93,10 +112,23 @@ class BuildMyDayViewModel(
                     }
 
                 BuildMyDayEvent.EditPlan ->
-                    state.copy(showResult = false)
+                    state.copy(
+                        showResult = false,
+                        itinerary = null,
+                        savedItineraryId = null,
+                        message = null
+                    )
 
                 BuildMyDayEvent.Regenerate ->
-                    state.copy(generation = state.generation + 1)
+                    state.copy(
+                        generation = state.generation + 1,
+                        itinerary = generatePlan(
+                            state,
+                            state.generation + 1
+                        ),
+                        savedItineraryId = null,
+                        message = null
+                    )
 
                 BuildMyDayEvent.SaveDay ->
                     state.copy(
