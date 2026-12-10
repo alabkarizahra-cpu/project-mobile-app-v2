@@ -1,4 +1,4 @@
-package data.repository
+package data
 
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.UserProfileChangeRequest
