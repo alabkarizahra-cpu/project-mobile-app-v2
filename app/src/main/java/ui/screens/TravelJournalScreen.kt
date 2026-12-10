@@ -95,6 +95,7 @@ fun TravelJournalScreen(
     val context = LocalContext.current
 
     var showAddEntry by rememberSaveable { mutableStateOf(false) }
+    var editingEntryId by rememberSaveable { mutableStateOf<String?>(null) }
     var selectedMemoryId by rememberSaveable {
         mutableStateOf<String?>(null)
     }
@@ -116,7 +117,9 @@ fun TravelJournalScreen(
     if (showAddEntry) {
         AlertDialog(
             onDismissRequest = { showAddEntry = false },
-            title = { Text("Add a journal entry") },
+            title = {
+                Text(if (editingEntryId == null) "Add a journal entry" else "Edit journal entry")
+            },
             text = {
                 Column(
                     modifier = Modifier
@@ -208,7 +211,9 @@ fun TravelJournalScreen(
                         }
                     }
                 }
+
             },
+
             confirmButton = {
                 TextButton(
                     enabled = !journalState.isLoading &&
@@ -220,6 +225,7 @@ fun TravelJournalScreen(
                     onClick = {
                         onSaveMemory(
                             JournalEntry(
+                                id = editingEntryId.orEmpty(),
                                 title = entryTitle.trim(),
                                 date = entryDate,
                                 location = entryLocation.trim(),
@@ -229,20 +235,32 @@ fun TravelJournalScreen(
                             search = ""
                             selectedFilter = "All entries"
                             showAddEntry = false
-                            entryTitle = ""
-                            entryLocation = ""
-                            entryNotes = ""
-                            entryDate = ""
-                            entryPhoto = null
+                            search = ""
+                            selectedFilter = "All entries"
+                            selectedMemoryId = null
+                            showAddEntry = false
+                            editingEntryId = null
                         }
                     }
                 ) {
-                    Text(if (journalState.isSaving) "Saving…" else "Save memory")
+                    Text(
+                        when {
+                            journalState.isSaving -> "Saving…"
+                            editingEntryId != null -> "Save changes"
+                            else -> "Save memory"
+                        }
+                    )
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showAddEntry = false }) {
-                    Text("Cancel")
+                Column {
+                    journalState.errorMessage?.let { message ->
+                        Text(text = message, color = colors.error)
+                    }
+
+                    TextButton(onClick = { showAddEntry = false }) {
+                        Text("Cancel")
+                    }
                 }
             }
         )
@@ -276,6 +294,22 @@ fun TravelJournalScreen(
                 }
             },
             confirmButton = {
+                TextButton(
+                    onClick = {
+                        editingEntryId = selectedMemory.id
+                        entryTitle = selectedMemory.title
+                        entryLocation = selectedMemory.location
+                        entryNotes = selectedMemory.description
+                        entryDate = selectedMemory.date
+                        entryPhoto = null
+                        selectedMemoryId = null
+                        showAddEntry = true
+                    }
+                ) {
+                    Text("Edit")
+                }
+            },
+            dismissButton = {
                 TextButton(onClick = { selectedMemoryId = null }) {
                     Text("Close")
                 }
@@ -460,7 +494,15 @@ fun TravelJournalScreen(
 
         item {
             Button(
-                onClick = { showAddEntry = true },
+                onClick = {
+                    editingEntryId = null
+                    entryTitle = ""
+                    entryLocation = ""
+                    entryNotes = ""
+                    entryDate = ""
+                    entryPhoto = null
+                    showAddEntry = true
+                },
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 48.dp),

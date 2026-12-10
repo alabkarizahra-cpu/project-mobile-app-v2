@@ -34,6 +34,7 @@ import ui.screens.UserExperienceReview
 import ui.screens.ProfileRoute
 import ui.screens.TravelJournalRoute
 import ui.screens.TripDetailsRoute
+import ui.screens.MyTripsScreen
 object LocalLensRoutes {
     const val Splash = "splash"
     const val Onboarding = "onboarding"
@@ -350,7 +351,7 @@ fun LocalLensNavHost() {
                     navController.navigate(LocalLensRoutes.SavedPlaces)
                 },
                 onMyTripsClick = {
-                    navController.navigate(LocalLensRoutes.TripDetails)
+                    navController.navigate("my_trips")
                 },
                 onJournalClick = {
                     navController.navigate(LocalLensRoutes.TravelJournal)
@@ -434,6 +435,15 @@ fun LocalLensNavHost() {
                         "Memory details will be available later",
                         Toast.LENGTH_SHORT
                     ).show()
+                }
+            )
+        }
+        //  TripDetails
+        composable("my_trips") {
+            MyTripsScreen(
+                onBackClick = { navController.popBackStack() },
+                onTripClick = { tripId ->
+                    navController.navigate("${LocalLensRoutes.TripDetails}?tripId=$tripId")
                 }
             )
         }

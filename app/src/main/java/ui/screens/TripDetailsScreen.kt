@@ -36,7 +36,8 @@ fun TripDetailsRoute(
     onMeetupLocationClick: () -> Unit = {},
     onItineraryClick: () -> Unit = {},
     onJoinTripClick: () -> Unit = {},
-    tripViewModel: TripDetailsViewModel = viewModel()
+    tripViewModel: TripDetailsViewModel = viewModel(),
+
 ) {
     val state by tripViewModel.uiState.collectAsState()
 
@@ -53,13 +54,25 @@ fun TripDetailsRoute(
             onShareClick = onShareClick,
             onMeetupLocationClick = onMeetupLocationClick,
             onItineraryClick = onItineraryClick,
-            onJoinTripClick = { tripViewModel.joinTrip(tripId, onJoinTripClick) },
             tripTitle = title,
             tripDateLabel = dateLabel,
             tripItinerary = state.itinerary,
             hasJoined = state.hasJoined,
             isJoining = state.isJoining,
-            joinError = state.joinError
+            joinError = state.joinError,
+            meetupPlace = state.meetupPlace,
+            meetupTime = state.meetupTime,
+            hostName = state.hostName,
+            durationLabel = state.durationLabel,
+            categories = state.categories,
+            tripId = tripId,
+            onJoinTripClick = {
+                if (state.hasJoined == true) {
+                    tripViewModel.leaveTrip(tripId) {}
+                } else {
+                    tripViewModel.joinTrip(tripId) {}
+                }
+            },
         )
     } else {
         Column(modifier = Modifier.padding(20.dp)) {
@@ -83,7 +96,13 @@ fun TripDetailsScreen(
     tripItinerary: List<String> = emptyList(),
     hasJoined: Boolean? = null,
     isJoining: Boolean = false,
-    joinError: String? = null
+    joinError: String? = null,
+    meetupPlace: String? = null,
+    meetupTime: String? = null,
+    hostName: String? = null,
+    durationLabel: String? = null,
+    categories: List<String> = emptyList(),
+    tripId: String? = null
 ) {
     val colors = MaterialTheme.colorScheme
     var showItinerary by rememberSaveable { mutableStateOf(false) }
@@ -152,7 +171,13 @@ fun TripDetailsScreen(
         }
 
         Image(
-            painter = painterResource(R.drawable.journal_souq),
+            painter = painterResource(
+                id = when (tripId) {
+                    "trip_002" -> R.drawable.trip_jeddah_food
+                    "trip_003" -> R.drawable.trip_diriyah_heritage
+                    else -> R.drawable.souq_al_zal
+                }
+            ),
             contentDescription = "Qaisariyah Souq",
             modifier = Modifier
                 .fillMaxWidth()
@@ -171,7 +196,7 @@ fun TripDetailsScreen(
         Row(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            listOf("Heritage", "Food", "Crafts").forEach { category ->
+            categories.forEach { category ->
                 Surface(
                     color = colors.secondaryContainer,
                     shape = RoundedCornerShape(50)
@@ -208,10 +233,12 @@ fun TripDetailsScreen(
                     text = tripDateLabel
                 )
 
-                TripInformationRow(
-                    icon = Icons.Outlined.Schedule,
-                    text = "09:00–13:00 · 4 hours"
-                )
+                durationLabel?.takeIf { it.isNotBlank() }?.let { duration ->
+                    TripInformationRow(
+                        icon = Icons.Outlined.Schedule,
+                        text = duration
+                    )
+                }
 
                 TripInformationRow(
                     icon = Icons.Outlined.Groups,
@@ -219,43 +246,46 @@ fun TripDetailsScreen(
                 )
             }
         }
+        hostName?.trim()?.takeIf { it.isNotEmpty() }?.let { name ->
+            val initials = name.split(Regex("\\s+"))
+                .take(2)
+                .joinToString("") { it.first().uppercase() }
 
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .background(
-                        color = colors.secondaryContainer,
-                        shape = CircleShape
-                    ),
-                contentAlignment = Alignment.Center
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text(
-                    text = "OH",
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = colors.onSecondaryContainer
-                )
-            }
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .background(
+                            color = colors.secondaryContainer,
+                            shape = CircleShape
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = initials,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = colors.onSecondaryContainer
+                    )
+                }
 
-            Column(
-                verticalArrangement = Arrangement.spacedBy(3.dp)
-            ) {
-                Text(
-                    text = "Hosted by Omar Hassan",
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = colors.onBackground
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(
+                        text = "Hosted by $name",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.onBackground
+                    )
 
-                Text(
-                    text = "Local community host",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.onSurfaceVariant
-                )
+                    Text(
+                        text = "Local community host",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSurfaceVariant
+                    )
+                }
             }
         }
 
@@ -273,14 +303,17 @@ fun TripDetailsScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
-                    text = "Qaisariyah Souq main entrance",
+                    text = meetupPlace?.takeIf { it.isNotBlank() }
+                        ?: "Meeting point not available",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = colors.onPrimaryContainer
                 )
 
                 Text(
-                    text = "Al Koot, Al Hofuf · Arrive at 08:45",
+                    text = meetupTime?.takeIf { it.isNotBlank() }
+                        ?.let { "Arrive at $it" }
+                        ?: "Meeting time not available",
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.onPrimaryContainer
                 )
@@ -309,7 +342,17 @@ fun TripDetailsScreen(
             }
         }
 
-        TripSectionTitle("The morning ahead")
+        TripSectionTitle("Trip overview")
+
+        Text(
+            text = if (tripItinerary.isEmpty()) {
+                "No itinerary available yet."
+            } else {
+                tripItinerary.take(3).joinToString("\n")
+            },
+            style = MaterialTheme.typography.bodySmall,
+            color = colors.onSurfaceVariant
+        )
 
         Text(
             text = "09:00 Souq · 10:15 Ibrahim Palace · " +
@@ -365,7 +408,7 @@ fun TripDetailsScreen(
 
         Button(
             onClick = onJoinTripClick,
-            enabled = hasJoined == false && !isJoining,
+            enabled = hasJoined != null && !isJoining,
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 50.dp),
@@ -385,8 +428,9 @@ fun TripDetailsScreen(
 
             Text(
                 text = when {
-                    hasJoined == true -> "Joined"
+                    isJoining && hasJoined == true -> "Leaving…"
                     isJoining -> "Joining…"
+                    hasJoined == true -> "Leave trip"
                     hasJoined == null && joinError != null -> "Join status unavailable"
                     hasJoined == null -> "Checking join status…"
                     else -> "Join trip"
