@@ -208,6 +208,14 @@ fun LocalLensNavHost() {
 // Explore Screen
         composable(LocalLensRoutes.Explore) {
             ExploreScreen(
+                onNavigateToProfile = {
+                    navController.navigate(LocalLensRoutes.Profile) {
+                        launchSingleTop = true
+                    }
+                },
+                onBackClick = {
+                    navController.popBackStack()
+                },
                 onNavigateToHome = {
                     navController.navigate(LocalLensRoutes.Home) {
                         popUpTo(LocalLensRoutes.Home) {
@@ -461,6 +469,9 @@ fun LocalLensNavHost() {
         // Saved Places Screen
         composable(LocalLensRoutes.SavedPlaces) {
             SavedPlacesScreen(
+                onBackClick = {
+                    navController.popBackStack()
+                },
                 onNavigateToHome = {
                     navController.navigate(LocalLensRoutes.Home) {
                         popUpTo(LocalLensRoutes.Home) {
