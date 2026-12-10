@@ -51,447 +51,465 @@ private data class DayInterestOption(
 )
 
 @Composable
-fun BuildMyDayScreen(
+fun BuildMyDayRoute(
     onBack: () -> Unit = {},
     onUseCurrentLocation: (() -> Unit)? = null,
     onGenerateItinerary: () -> Unit = {},
     viewModel: BuildMyDayViewModel = viewModel()
 ) {
+    val state by viewModel.uiState.collectAsState()
+
+    if (state.showResult) {
+        ItineraryResultRoute(viewModel = viewModel)
+    } else {
+        BuildMyDayScreen(
+            state = state,
+            onEvent = viewModel::onEvent,
+            onBack = onBack,
+            onUseCurrentLocation = onUseCurrentLocation,
+            onGenerateItinerary = {
+                viewModel.onEvent(BuildMyDayEvent.GenerateItinerary)
+                if (viewModel.uiState.value.showResult) {
+                    onGenerateItinerary()
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun ItineraryResultRoute(viewModel: BuildMyDayViewModel) {
+    val state by viewModel.uiState.collectAsState()
+    val editPlan = { viewModel.onEvent(BuildMyDayEvent.EditPlan) }
+
+    BackHandler { editPlan() }
+
+    ItineraryResultScreen(
+        interests = state.selectedInterests,
+        durationHours = state.selectedHours,
+        startMinutes = state.startMinutes,
+        startingPoint = state.startingPoint,
+        selectedTab = state.selectedTab,
+        generation = state.generation,
+        onTabChanged = { viewModel.onEvent(BuildMyDayEvent.TabChanged(it)) },
+        onRegenerate = { viewModel.onEvent(BuildMyDayEvent.Regenerate) },
+        onBack = editPlan,
+        onEditPlan = editPlan
+    )
+}
+
+@Composable
+fun BuildMyDayScreen(
+    state: BuildMyDayUiState,
+    onEvent: (BuildMyDayEvent) -> Unit,
+    onBack: () -> Unit,
+    onUseCurrentLocation: (() -> Unit)?,
+    onGenerateItinerary: () -> Unit
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
-    val state by viewModel.uiState.collectAsState()
 
     val backDescription = stringResource(R.string.action_back)
     val locationUnavailable = stringResource(R.string.day_location_unavailable)
     val searchDescription = stringResource(R.string.day_search_placeholder)
 
-    BackHandler(enabled = state.showResult) {
-        viewModel.onEvent(BuildMyDayEvent.EditPlan)
-    }
-
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        if (state.showResult) {
-            ItineraryResultScreen(
-                interests = state.selectedInterests,
-                durationHours = state.selectedHours,
-                startMinutes = state.startMinutes,
-                startingPoint = state.startingPoint,
-                selectedTab = state.selectedTab,
-                generation = state.generation,
-                onTabChanged = { index ->
-                    viewModel.onEvent(BuildMyDayEvent.TabChanged(index))
-                },
-                onRegenerate = {
-                    viewModel.onEvent(BuildMyDayEvent.Regenerate)
-                },
-                onBack = {
-                    viewModel.onEvent(BuildMyDayEvent.EditPlan)
-                },
-                onEditPlan = {
-                    viewModel.onEvent(BuildMyDayEvent.EditPlan)
-                }
-            )
-        } else {
-            Scaffold(
+        Scaffold(
+            modifier = Modifier
+                .fillMaxSize()
+                .imePadding(),
+            containerColor = DayBackground,
+            snackbarHost = { SnackbarHost(snackbar) }
+        ) { innerPadding ->
+            Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .imePadding(),
-                containerColor = DayBackground,
-                snackbarHost = { SnackbarHost(snackbar) }
-            ) { innerPadding ->
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding)
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 24.dp)
-                        .padding(top = 12.dp, bottom = 24.dp)
+                    .padding(innerPadding)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 24.dp)
+                    .padding(top = 12.dp, bottom = 24.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        IconButton(
-                            onClick = onBack,
-                            modifier = Modifier
-                                .size(32.dp)
-                                .semantics {
-                                    contentDescription = backDescription
-                                }
-                        ) {
-                            DayIcon(
-                                name = "back",
-                                modifier = Modifier.size(24.dp)
-                            )
-                        }
-
-                        Spacer(Modifier.width(8.dp))
-
-                        Text(
-                            text = stringResource(R.string.day_header),
-                            fontSize = 22.sp,
-                            lineHeight = 28.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = DayText
-                        )
-                    }
-
-                    Spacer(Modifier.height(40.dp))
-
-                    Text(
-                        text = stringResource(R.string.day_title),
-                        fontSize = 28.sp,
-                        lineHeight = 38.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = DayText
-                    )
-
-                    Spacer(Modifier.height(24.dp))
-
-                    Text(
-                        text = stringResource(R.string.day_description),
-                        fontSize = 16.sp,
-                        lineHeight = 24.sp,
-                        color = DayMuted
-                    )
-
-                    Spacer(Modifier.height(28.dp))
-
-                    DaySection(
-                        title = stringResource(R.string.day_interests),
-                        completedSegments = 1
-                    )
-
-                    Spacer(Modifier.height(20.dp))
-
-                    val interests = listOf(
-                        DayInterestOption(
-                            key = "Heritage",
-                            title = stringResource(R.string.day_heritage),
-                            description = stringResource(R.string.day_heritage_description),
-                            icon = "heritage"
-                        ),
-                        DayInterestOption(
-                            key = "Food",
-                            title = stringResource(R.string.day_food),
-                            description = stringResource(R.string.day_food_description),
-                            icon = "food"
-                        ),
-                        DayInterestOption(
-                            key = "Nature",
-                            title = stringResource(R.string.day_nature),
-                            description = stringResource(R.string.day_nature_description),
-                            icon = "nature"
-                        ),
-                        DayInterestOption(
-                            key = "Arts",
-                            title = stringResource(R.string.day_arts),
-                            description = stringResource(R.string.day_arts_description),
-                            icon = "arts"
-                        ),
-                        DayInterestOption(
-                            key = "Crafts",
-                            title = stringResource(R.string.day_crafts),
-                            description = stringResource(R.string.day_crafts_description),
-                            icon = "crafts"
-                        )
-                    )
-
-                    interests.forEachIndexed { index, item ->
-                        DayOptionCard(
-                            title = item.title,
-                            description = item.description,
-                            icon = item.icon,
-                            selected = item.key in state.selectedInterests,
-                            onClick = {
-                                viewModel.onEvent(
-                                    BuildMyDayEvent.InterestToggled(item.key)
-                                )
-                            }
-                        )
-
-                        if (index < interests.lastIndex) {
-                            Spacer(Modifier.height(20.dp))
-                        }
-                    }
-
-                    Spacer(Modifier.height(24.dp))
-
-                    DaySection(
-                        title = stringResource(R.string.day_available_time),
-                        completedSegments = 2
-                    )
-
-                    Spacer(Modifier.height(20.dp))
-
-                    val durations = listOf(
-                        Triple(2, stringResource(R.string.day_duration_short), "clock"),
-                        Triple(4, stringResource(R.string.day_duration_medium), "clock"),
-                        Triple(6, stringResource(R.string.day_duration_long), "sun")
-                    )
-
-                    durations.forEachIndexed { index, (hours, description, icon) ->
-                        DayOptionCard(
-                            title = stringResource(R.string.day_hours, hours),
-                            description = description,
-                            icon = icon,
-                            selected = state.selectedHours == hours,
-                            onClick = {
-                                viewModel.onEvent(
-                                    BuildMyDayEvent.DurationChanged(hours)
-                                )
-                            }
-                        )
-
-                        if (index < durations.lastIndex) {
-                            Spacer(Modifier.height(20.dp))
-                        }
-                    }
-
-                    Spacer(Modifier.height(24.dp))
-
-                    Text(
-                        text = stringResource(R.string.day_start_time),
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = DayText
-                    )
-
-                    Spacer(Modifier.height(10.dp))
-
-                    Surface(
-                        onClick = {
-                            TimePickerDialog(
-                                context,
-                                { _, hour, minute ->
-                                    viewModel.onEvent(
-                                        BuildMyDayEvent.StartTimeChanged(
-                                            hour = hour,
-                                            minute = minute
-                                        )
-                                    )
-                                },
-                                state.startHour,
-                                state.startMinute,
-                                true
-                            ).show()
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
-                        color = Color.White,
-                        border = BorderStroke(1.dp, DayBorder)
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 56.dp)
-                                .padding(horizontal = 16.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(
-                                text = String.format(
-                                    Locale.US,
-                                    "%02d:%02d",
-                                    state.startHour,
-                                    state.startMinute
-                                ),
-                                fontSize = 16.sp,
-                                color = DayText
-                            )
-
-                            DayIcon(
-                                name = "clock",
-                                modifier = Modifier.size(22.dp),
-                                tint = DayMuted
-                            )
-                        }
-                    }
-
-                    Spacer(Modifier.height(24.dp))
-
-                    DaySection(
-                        title = stringResource(R.string.day_starting_point),
-                        completedSegments = 3
-                    )
-
-                    Spacer(Modifier.height(20.dp))
-
-                    DayOptionCard(
-                        title = state.startingPoint,
-                        description = stringResource(
-                            if (state.startingPoint == "Al Hofuf, Al Ahsa") {
-                                R.string.day_selected_area_saudi
-                            } else {
-                                R.string.day_selected_area
-                            }
-                        ),
-                        icon = "pin",
-                        selected = true,
-                        onClick = {}
-                    )
-
-                    Spacer(Modifier.height(20.dp))
-
-                    OutlinedButton(
-                        onClick = {
-                            if (onUseCurrentLocation != null) {
-                                onUseCurrentLocation()
-                            } else {
-                                scope.launch {
-                                    snackbar.showSnackbar(locationUnavailable)
-                                }
-                            }
-                        },
+                    IconButton(
+                        onClick = onBack,
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 52.dp),
-                        shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.dp, DayGreen),
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            containerColor = Color.White,
-                            contentColor = DayGreen
-                        )
+                            .size(32.dp)
+                            .semantics {
+                                contentDescription = backDescription
+                            }
                     ) {
                         DayIcon(
-                            name = "target",
+                            name = "back",
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+
+                    Spacer(Modifier.width(8.dp))
+
+                    Text(
+                        text = stringResource(R.string.day_header),
+                        fontSize = 22.sp,
+                        lineHeight = 28.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = DayText
+                    )
+                }
+
+                Spacer(Modifier.height(40.dp))
+
+                Text(
+                    text = stringResource(R.string.day_title),
+                    fontSize = 28.sp,
+                    lineHeight = 38.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = DayText
+                )
+
+                Spacer(Modifier.height(24.dp))
+
+                Text(
+                    text = stringResource(R.string.day_description),
+                    fontSize = 16.sp,
+                    lineHeight = 24.sp,
+                    color = DayMuted
+                )
+
+                Spacer(Modifier.height(28.dp))
+
+                DaySection(
+                    title = stringResource(R.string.day_interests),
+                    completedSegments = 1
+                )
+
+                Spacer(Modifier.height(20.dp))
+
+                val interests = listOf(
+                    DayInterestOption(
+                        key = "Heritage",
+                        title = stringResource(R.string.day_heritage),
+                        description = stringResource(R.string.day_heritage_description),
+                        icon = "heritage"
+                    ),
+                    DayInterestOption(
+                        key = "Food",
+                        title = stringResource(R.string.day_food),
+                        description = stringResource(R.string.day_food_description),
+                        icon = "food"
+                    ),
+                    DayInterestOption(
+                        key = "Nature",
+                        title = stringResource(R.string.day_nature),
+                        description = stringResource(R.string.day_nature_description),
+                        icon = "nature"
+                    ),
+                    DayInterestOption(
+                        key = "Arts",
+                        title = stringResource(R.string.day_arts),
+                        description = stringResource(R.string.day_arts_description),
+                        icon = "arts"
+                    ),
+                    DayInterestOption(
+                        key = "Crafts",
+                        title = stringResource(R.string.day_crafts),
+                        description = stringResource(R.string.day_crafts_description),
+                        icon = "crafts"
+                    )
+                )
+
+                interests.forEachIndexed { index, item ->
+                    DayOptionCard(
+                        title = item.title,
+                        description = item.description,
+                        icon = item.icon,
+                        selected = item.key in state.selectedInterests,
+                        onClick = {
+                            onEvent(
+                                BuildMyDayEvent.InterestToggled(item.key)
+                            )
+                        }
+                    )
+
+                    if (index < interests.lastIndex) {
+                        Spacer(Modifier.height(20.dp))
+                    }
+                }
+
+                Spacer(Modifier.height(24.dp))
+
+                DaySection(
+                    title = stringResource(R.string.day_available_time),
+                    completedSegments = 2
+                )
+
+                Spacer(Modifier.height(20.dp))
+
+                val durations = listOf(
+                    Triple(2, stringResource(R.string.day_duration_short), "clock"),
+                    Triple(4, stringResource(R.string.day_duration_medium), "clock"),
+                    Triple(6, stringResource(R.string.day_duration_long), "sun")
+                )
+
+                durations.forEachIndexed { index, (hours, description, icon) ->
+                    DayOptionCard(
+                        title = stringResource(R.string.day_hours, hours),
+                        description = description,
+                        icon = icon,
+                        selected = state.selectedHours == hours,
+                        onClick = {
+                            onEvent(
+                                BuildMyDayEvent.DurationChanged(hours)
+                            )
+                        }
+                    )
+
+                    if (index < durations.lastIndex) {
+                        Spacer(Modifier.height(20.dp))
+                    }
+                }
+
+                Spacer(Modifier.height(24.dp))
+
+                Text(
+                    text = stringResource(R.string.day_start_time),
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = DayText
+                )
+
+                Spacer(Modifier.height(10.dp))
+
+                Surface(
+                    onClick = {
+                        TimePickerDialog(
+                            context,
+                            { _, hour, minute ->
+                                onEvent(
+                                    BuildMyDayEvent.StartTimeChanged(
+                                        hour = hour,
+                                        minute = minute
+                                    )
+                                )
+                            },
+                            state.startHour,
+                            state.startMinute,
+                            true
+                        ).show()
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    color = Color.White,
+                    border = BorderStroke(1.dp, DayBorder)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 56.dp)
+                            .padding(horizontal = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = String.format(
+                                Locale.US,
+                                "%02d:%02d",
+                                state.startHour,
+                                state.startMinute
+                            ),
+                            fontSize = 16.sp,
+                            color = DayText
+                        )
+
+                        DayIcon(
+                            name = "clock",
+                            modifier = Modifier.size(22.dp),
+                            tint = DayMuted
+                        )
+                    }
+                }
+
+                Spacer(Modifier.height(24.dp))
+
+                DaySection(
+                    title = stringResource(R.string.day_starting_point),
+                    completedSegments = 3
+                )
+
+                Spacer(Modifier.height(20.dp))
+
+                DayOptionCard(
+                    title = state.startingPoint,
+                    description = stringResource(
+                        if (state.startingPoint == "Al Hofuf, Al Ahsa") {
+                            R.string.day_selected_area_saudi
+                        } else {
+                            R.string.day_selected_area
+                        }
+                    ),
+                    icon = "pin",
+                    selected = true,
+                    onClick = {}
+                )
+
+                Spacer(Modifier.height(20.dp))
+
+                OutlinedButton(
+                    onClick = {
+                        if (onUseCurrentLocation != null) {
+                            onUseCurrentLocation()
+                        } else {
+                            scope.launch {
+                                snackbar.showSnackbar(locationUnavailable)
+                            }
+                        }
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 52.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, DayGreen),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = Color.White,
+                        contentColor = DayGreen
+                    )
+                ) {
+                    DayIcon(
+                        name = "target",
+                        modifier = Modifier.size(20.dp)
+                    )
+
+                    Spacer(Modifier.width(10.dp))
+
+                    Text(
+                        text = stringResource(R.string.day_use_location),
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+
+                Spacer(Modifier.height(20.dp))
+
+                OutlinedTextField(
+                    value = state.searchText,
+                    onValueChange = { value ->
+                        onEvent(
+                            BuildMyDayEvent.StartingPointChanged(value)
+                        )
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .semantics {
+                            contentDescription = searchDescription
+                        },
+                    placeholder = {
+                        Text(
+                            text = searchDescription,
+                            fontSize = 14.sp,
+                            color = DayMuted
+                        )
+                    },
+                    leadingIcon = {
+                        DayIcon(
+                            name = "search",
+                            modifier = Modifier.size(22.dp),
+                            tint = DayMuted
+                        )
+                    },
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    textStyle = LocalTextStyle.current.copy(
+                        fontSize = 14.sp,
+                        color = DayText
+                    ),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = Color.White,
+                        unfocusedContainerColor = Color.White,
+                        focusedBorderColor = DayGreen,
+                        unfocusedBorderColor = DayBorder,
+                        cursorColor = DayGreen
+                    )
+                )
+
+                Spacer(Modifier.height(20.dp))
+
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    color = DaySelected
+                ) {
+                    Row(
+                        modifier = Modifier.padding(14.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        DayIcon(
+                            name = "shield",
                             modifier = Modifier.size(20.dp)
                         )
 
-                        Spacer(Modifier.width(10.dp))
-
                         Text(
-                            text = stringResource(R.string.day_use_location),
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.SemiBold
+                            text = stringResource(R.string.day_location_explanation),
+                            modifier = Modifier.weight(1f),
+                            fontSize = 12.sp,
+                            lineHeight = 18.sp,
+                            color = DayMuted
                         )
                     }
+                }
 
-                    Spacer(Modifier.height(20.dp))
+                Spacer(Modifier.height(22.dp))
 
-                    OutlinedTextField(
-                        value = state.searchText,
-                        onValueChange = { value ->
-                            viewModel.onEvent(
-                                BuildMyDayEvent.StartingPointChanged(value)
-                            )
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .semantics {
-                                contentDescription = searchDescription
-                            },
-                        placeholder = {
-                            Text(
-                                text = searchDescription,
-                                fontSize = 14.sp,
-                                color = DayMuted
-                            )
-                        },
-                        leadingIcon = {
-                            DayIcon(
-                                name = "search",
-                                modifier = Modifier.size(22.dp),
-                                tint = DayMuted
-                            )
-                        },
-                        singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
-                        textStyle = LocalTextStyle.current.copy(
-                            fontSize = 14.sp,
-                            color = DayText
-                        ),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedContainerColor = Color.White,
-                            unfocusedContainerColor = Color.White,
-                            focusedBorderColor = DayGreen,
-                            unfocusedBorderColor = DayBorder,
-                            cursorColor = DayGreen
-                        )
+                Text(
+                    text = stringResource(R.string.day_demo_notice),
+                    fontSize = 12.sp,
+                    lineHeight = 18.sp,
+                    color = DayMuted
+                )
+
+                Spacer(Modifier.height(30.dp))
+
+                if (state.selectedInterests.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.day_interest_required),
+                        color = DayGreen,
+                        fontSize = 12.sp
                     )
 
-                    Spacer(Modifier.height(20.dp))
+                    Spacer(Modifier.height(8.dp))
+                }
 
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(14.dp),
-                        color = DaySelected
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(14.dp),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            DayIcon(
-                                name = "shield",
-                                modifier = Modifier.size(20.dp)
-                            )
+                Button(
+                    onClick = {
+                        onGenerateItinerary()
+                    },
+                    enabled = state.canGenerate,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 52.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = DayGreen,
+                        contentColor = Color.White
+                    )
+                ) {
+                    DayIcon(
+                        name = "arrow",
+                        modifier = Modifier.size(20.dp),
+                        tint = Color.White
+                    )
 
-                            Text(
-                                text = stringResource(R.string.day_location_explanation),
-                                modifier = Modifier.weight(1f),
-                                fontSize = 12.sp,
-                                lineHeight = 18.sp,
-                                color = DayMuted
-                            )
-                        }
-                    }
-
-                    Spacer(Modifier.height(22.dp))
+                    Spacer(Modifier.width(10.dp))
 
                     Text(
-                        text = stringResource(R.string.day_demo_notice),
-                        fontSize = 12.sp,
-                        lineHeight = 18.sp,
-                        color = DayMuted
+                        text = stringResource(R.string.day_generate),
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.SemiBold
                     )
-
-                    Spacer(Modifier.height(30.dp))
-
-                    if (state.selectedInterests.isEmpty()) {
-                        Text(
-                            text = stringResource(R.string.day_interest_required),
-                            color = DayGreen,
-                            fontSize = 12.sp
-                        )
-
-                        Spacer(Modifier.height(8.dp))
-                    }
-
-                    Button(
-                        onClick = {
-                            viewModel.onEvent(BuildMyDayEvent.GenerateItinerary)
-                            if (viewModel.uiState.value.showResult) {
-                                onGenerateItinerary()
-                            }
-                        },
-                        enabled = state.canGenerate,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 52.dp),
-                        shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = DayGreen,
-                            contentColor = Color.White
-                        )
-                    ) {
-                        DayIcon(
-                            name = "arrow",
-                            modifier = Modifier.size(20.dp),
-                            tint = Color.White
-                        )
-
-                        Spacer(Modifier.width(10.dp))
-
-                        Text(
-                            text = stringResource(R.string.day_generate),
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-
-                    Spacer(Modifier.height(12.dp))
                 }
+
+                Spacer(Modifier.height(12.dp))
             }
         }
     }
@@ -810,6 +828,6 @@ fun BuildMyDayScreenPreview() {
             BuildMyDayViewModel(SavedStateHandle())
         }
 
-        BuildMyDayScreen(viewModel = previewViewModel)
+        BuildMyDayRoute(viewModel = previewViewModel)
     }
 }

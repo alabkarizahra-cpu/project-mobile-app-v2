@@ -25,7 +25,7 @@ import ui.screens.SavedPlacesScreen
 import ui.screens.TravelJournalScreen
 import ui.screens.TripDetailsScreen
 import ui.screens.ExperienceDetailScreen
-import ui.screens.BuildMyDayScreen
+import ui.screens.BuildMyDayRoute
 
 object LocalLensRoutes {
     const val Splash = "splash"
@@ -190,7 +190,7 @@ fun LocalLensNavHost() {
         }
         // Build My Day
         composable(LocalLensRoutes.BuildMyDay) {
-            BuildMyDayScreen(
+            BuildMyDayRoute(
                 onBack = {
                     navController.popBackStack()
                 }
