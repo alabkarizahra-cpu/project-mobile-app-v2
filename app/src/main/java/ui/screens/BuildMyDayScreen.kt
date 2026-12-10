@@ -12,11 +12,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -28,11 +26,12 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.project_mobile_app.ui.theme.ProjectmobileappTheme
 import kotlinx.coroutines.launch
 import java.util.Locale
 
-// Screen colors sampled approximately from the reference image.
 private val DayGreen = Color(0xFF196F56)
 private val DayBackground = Color(0xFFFAF8F4)
 private val DaySelected = Color(0xFFE7F1EB)
@@ -44,26 +43,25 @@ private val DayBorder = Color(0xFFE5E5DE)
 fun BuildMyDayScreen(
     onBack: () -> Unit = {},
     onUseCurrentLocation: (() -> Unit)? = null,
-    onGenerateItinerary: () -> Unit = {}
+    onGenerateItinerary: () -> Unit = {},
+    viewModel: BuildMyDayViewModel = viewModel()
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
 
-    var selectedInterests by rememberSaveable {
-        mutableStateOf(listOf("Heritage", "Food", "Crafts"))
-    }
-    var selectedHours by rememberSaveable { mutableStateOf(4) }
-    var startHour by rememberSaveable { mutableStateOf(9) }
-    var startMinute by rememberSaveable { mutableStateOf(0) }
-    var startingPoint by rememberSaveable {
-        mutableStateOf("Al Hofuf, Al Ahsa")
-    }
-    var searchText by rememberSaveable { mutableStateOf("") }
-    var showResult by rememberSaveable { mutableStateOf(false) }
+    val state by viewModel.uiState.collectAsState()
+
+    val selectedInterests = state.selectedInterests
+    val selectedHours = state.selectedHours
+    val startHour = state.startHour
+    val startMinute = state.startMinute
+    val startingPoint = state.startingPoint
+    val searchText = state.searchText
+    val showResult = state.showResult
 
     BackHandler(enabled = showResult) {
-        showResult = false
+        viewModel.onEvent(BuildMyDayEvent.EditPlan)
     }
 
     CompositionLocalProvider(
@@ -73,10 +71,30 @@ fun BuildMyDayScreen(
             ItineraryResultScreen(
                 interests = selectedInterests,
                 durationHours = selectedHours,
-                startMinutes = startHour * 60 + startMinute,
+                startMinutes = state.startMinutes,
                 startingPoint = startingPoint,
-                onBack = { showResult = false },
-                onEditPlan = { showResult = false }
+                selectedTab = state.selectedTab,
+                generation = state.generation,
+                onTabChanged = { index ->
+                    viewModel.onEvent(
+                        BuildMyDayEvent.TabChanged(index)
+                    )
+                },
+                onRegenerate = {
+                    viewModel.onEvent(
+                        BuildMyDayEvent.Regenerate
+                    )
+                },
+                onBack = {
+                    viewModel.onEvent(
+                        BuildMyDayEvent.EditPlan
+                    )
+                },
+                onEditPlan = {
+                    viewModel.onEvent(
+                        BuildMyDayEvent.EditPlan
+                    )
+                }
             )
         } else {
             Scaffold(
@@ -94,7 +112,6 @@ fun BuildMyDayScreen(
                         .padding(horizontal = 24.dp)
                         .padding(top = 12.dp, bottom = 24.dp)
                 ) {
-                    // Header
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
@@ -103,7 +120,10 @@ fun BuildMyDayScreen(
                             onClick = onBack,
                             modifier = Modifier.size(32.dp)
                         ) {
-                            DayIcon("back", Modifier.size(24.dp))
+                            DayIcon(
+                                name = "back",
+                                modifier = Modifier.size(24.dp)
+                            )
                         }
 
                         Spacer(Modifier.width(8.dp))
@@ -138,7 +158,10 @@ fun BuildMyDayScreen(
 
                     Spacer(Modifier.height(28.dp))
 
-                    DaySection("Interests", completedSegments = 1)
+                    DaySection(
+                        title = "Interests",
+                        completedSegments = 1
+                    )
 
                     Spacer(Modifier.height(20.dp))
 
@@ -177,12 +200,11 @@ fun BuildMyDayScreen(
                             icon = item.third,
                             selected = item.first in selectedInterests,
                             onClick = {
-                                selectedInterests =
-                                    if (item.first in selectedInterests) {
-                                        selectedInterests - item.first
-                                    } else {
-                                        selectedInterests + item.first
-                                    }
+                                viewModel.onEvent(
+                                    BuildMyDayEvent.InterestToggled(
+                                        item.first
+                                    )
+                                )
                             }
                         )
 
@@ -193,7 +215,10 @@ fun BuildMyDayScreen(
 
                     Spacer(Modifier.height(24.dp))
 
-                    DaySection("Available time", completedSegments = 2)
+                    DaySection(
+                        title = "Available time",
+                        completedSegments = 2
+                    )
 
                     Spacer(Modifier.height(20.dp))
 
@@ -221,7 +246,13 @@ fun BuildMyDayScreen(
                             description = item.second,
                             icon = item.third,
                             selected = selectedHours == item.first,
-                            onClick = { selectedHours = item.first }
+                            onClick = {
+                                viewModel.onEvent(
+                                    BuildMyDayEvent.DurationChanged(
+                                        item.first
+                                    )
+                                )
+                            }
                         )
 
                         if (index < durations.lastIndex) {
@@ -245,8 +276,12 @@ fun BuildMyDayScreen(
                             TimePickerDialog(
                                 context,
                                 { _, hour, minute ->
-                                    startHour = hour
-                                    startMinute = minute
+                                    viewModel.onEvent(
+                                        BuildMyDayEvent.StartTimeChanged(
+                                            hour = hour,
+                                            minute = minute
+                                        )
+                                    )
                                 },
                                 startHour,
                                 startMinute,
@@ -287,7 +322,10 @@ fun BuildMyDayScreen(
 
                     Spacer(Modifier.height(24.dp))
 
-                    DaySection("Starting point", completedSegments = 3)
+                    DaySection(
+                        title = "Starting point",
+                        completedSegments = 3
+                    )
 
                     Spacer(Modifier.height(20.dp))
 
@@ -330,7 +368,10 @@ fun BuildMyDayScreen(
                             contentColor = DayGreen
                         )
                     ) {
-                        DayIcon("target", Modifier.size(20.dp))
+                        DayIcon(
+                            name = "target",
+                            modifier = Modifier.size(20.dp)
+                        )
 
                         Spacer(Modifier.width(10.dp))
 
@@ -346,10 +387,9 @@ fun BuildMyDayScreen(
                     OutlinedTextField(
                         value = searchText,
                         onValueChange = {
-                            searchText = it
-                            startingPoint = it.trim().ifBlank {
-                                "Al Hofuf, Al Ahsa"
-                            }
+                            viewModel.onEvent(
+                                BuildMyDayEvent.StartingPointChanged(it)
+                            )
                         },
                         modifier = Modifier.fillMaxWidth(),
                         placeholder = {
@@ -361,9 +401,9 @@ fun BuildMyDayScreen(
                         },
                         leadingIcon = {
                             DayIcon(
-                                "search",
-                                Modifier.size(22.dp),
-                                DayMuted
+                                name = "search",
+                                modifier = Modifier.size(22.dp),
+                                tint = DayMuted
                             )
                         },
                         singleLine = true,
@@ -392,7 +432,10 @@ fun BuildMyDayScreen(
                             modifier = Modifier.padding(14.dp),
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            DayIcon("shield", Modifier.size(20.dp))
+                            DayIcon(
+                                name = "shield",
+                                modifier = Modifier.size(20.dp)
+                            )
 
                             Text(
                                 text = "Allow location access to suggest nearby places. " +
@@ -428,8 +471,16 @@ fun BuildMyDayScreen(
                     }
 
                     Button(
-                        onClick = { showResult = true },
-                        enabled = selectedInterests.isNotEmpty(),
+                        onClick = {
+                            viewModel.onEvent(
+                                BuildMyDayEvent.GenerateItinerary
+                            )
+
+                            if (viewModel.uiState.value.showResult) {
+                                onGenerateItinerary()
+                            }
+                        },
+                        enabled = state.canGenerate,
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 52.dp),
@@ -440,9 +491,9 @@ fun BuildMyDayScreen(
                         )
                     ) {
                         DayIcon(
-                            "arrow",
-                            Modifier.size(20.dp),
-                            Color.White
+                            name = "arrow",
+                            modifier = Modifier.size(20.dp),
+                            tint = Color.White
                         )
 
                         Spacer(Modifier.width(10.dp))
@@ -466,7 +517,9 @@ private fun DaySection(
     title: String,
     completedSegments: Int
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
         Text(
             text = title,
             fontSize = 12.sp,
@@ -520,11 +573,17 @@ private fun DayOptionCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 84.dp)
-                .padding(horizontal = 16.dp, vertical = 18.dp),
+                .padding(
+                    horizontal = 16.dp,
+                    vertical = 18.dp
+                ),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            DayIcon(icon, Modifier.size(26.dp))
+            DayIcon(
+                name = icon,
+                modifier = Modifier.size(26.dp)
+            )
 
             Column(
                 modifier = Modifier.weight(1f),
@@ -555,7 +614,6 @@ private fun DayOptionCard(
     }
 }
 
-// Drawn locally so no additional icon dependency is required.
 @Composable
 private fun DayIcon(
     name: String,
@@ -566,9 +624,17 @@ private fun DayIcon(
         val unit = size.minDimension / 24f
         val lineWidth = 1.6f * unit
 
-        fun point(x: Float, y: Float) = Offset(x * unit, y * unit)
+        fun point(
+            x: Float,
+            y: Float
+        ) = Offset(x * unit, y * unit)
 
-        fun line(x1: Float, y1: Float, x2: Float, y2: Float) {
+        fun line(
+            x1: Float,
+            y1: Float,
+            x2: Float,
+            y2: Float
+        ) {
             drawLine(
                 color = tint,
                 start = point(x1, y1),
@@ -578,7 +644,11 @@ private fun DayIcon(
             )
         }
 
-        fun circle(x: Float, y: Float, radius: Float) {
+        fun circle(
+            x: Float,
+            y: Float,
+            radius: Float
+        ) {
             drawCircle(
                 color = tint,
                 radius = radius * unit,
@@ -592,9 +662,11 @@ private fun DayIcon(
             block: Path.() -> Unit
         ) {
             val result = Path().apply(block)
-            if (close) result.close()
 
-            // Path coordinates are scaled to the actual icon size.
+            if (close) {
+                result.close()
+            }
+
             val matrix = androidx.compose.ui.graphics.Matrix()
             matrix.scale(unit, unit)
             result.transform(matrix)
@@ -759,6 +831,7 @@ private fun DayIcon(
             "target" -> {
                 circle(12f, 12f, 8f)
                 circle(12f, 12f, 3f)
+
                 line(12f, 1f, 12f, 5f)
                 line(12f, 19f, 12f, 23f)
                 line(1f, 12f, 5f, 12f)
@@ -795,6 +868,12 @@ private fun DayIcon(
 @Composable
 fun BuildMyDayScreenPreview() {
     ProjectmobileappTheme {
-        BuildMyDayScreen()
+        val previewViewModel = remember {
+            BuildMyDayViewModel(SavedStateHandle())
+        }
+
+        BuildMyDayScreen(
+            viewModel = previewViewModel
+        )
     }
 }

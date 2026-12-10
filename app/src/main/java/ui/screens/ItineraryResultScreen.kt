@@ -14,7 +14,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -61,14 +60,15 @@ fun ItineraryResultScreen(
     startingPoint: String = "Al Hofuf, Al Ahsa",
     onBack: (() -> Unit)? = null,
     onEditPlan: (() -> Unit)? = null,
-    onSaveDay: (() -> Unit)? = null
+    onSaveDay: (() -> Unit)? = null,
+    selectedTab: Int = 0,
+    generation: Int = 0,
+    onTabChanged: (Int) -> Unit = {},
+    onRegenerate: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
-
-    var selectedTab by rememberSaveable { mutableStateOf(0) }
-    var generation by rememberSaveable { mutableStateOf(0) }
 
     val catalog = listOf(
         ResultPlace(
@@ -115,7 +115,7 @@ fun ItineraryResultScreen(
     val orderedPlaces = if (candidates.isEmpty()) {
         emptyList()
     } else {
-        val shift = generation % candidates.size
+        val shift = Math.floorMod(generation, candidates.size)
         candidates.drop(shift) + candidates.take(shift)
     }
 
@@ -175,7 +175,6 @@ fun ItineraryResultScreen(
                     .padding(horizontal = 24.dp)
                     .padding(top = 12.dp, bottom = 28.dp)
             ) {
-                // Header
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
@@ -234,7 +233,6 @@ fun ItineraryResultScreen(
 
                 Spacer(Modifier.height(28.dp))
 
-                // Plan summary
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(22.dp),
@@ -269,7 +267,6 @@ fun ItineraryResultScreen(
                             )
                         }
 
-                        // Wrap chips if the user chooses many interests.
                         Column(
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
@@ -302,7 +299,6 @@ fun ItineraryResultScreen(
 
                 Spacer(Modifier.height(20.dp))
 
-                // Itinerary / Map tabs
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
@@ -312,37 +308,43 @@ fun ItineraryResultScreen(
                         modifier = Modifier.padding(4.dp),
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        listOf("Itinerary", "Map").forEachIndexed { index, title ->
-                            TextButton(
-                                onClick = { selectedTab = index },
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .heightIn(min = 44.dp),
-                                shape = RoundedCornerShape(9.dp),
-                                colors = ButtonDefaults.textButtonColors(
-                                    containerColor = if (selectedTab == index) {
-                                        Color.White
-                                    } else {
-                                        Color.Transparent
+                        listOf("Itinerary", "Map")
+                            .forEachIndexed { index, title ->
+                                TextButton(
+                                    onClick = {
+                                        onTabChanged(index)
                                     },
-                                    contentColor = if (selectedTab == index) {
-                                        ResultGreen
-                                    } else {
-                                        ResultMuted
-                                    }
-                                )
-                            ) {
-                                Text(
-                                    text = title,
-                                    fontSize = 14.sp,
-                                    fontWeight = if (selectedTab == index) {
-                                        FontWeight.SemiBold
-                                    } else {
-                                        FontWeight.Normal
-                                    }
-                                )
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .heightIn(min = 44.dp),
+                                    shape = RoundedCornerShape(9.dp),
+                                    colors = ButtonDefaults.textButtonColors(
+                                        containerColor =
+                                            if (selectedTab == index) {
+                                                Color.White
+                                            } else {
+                                                Color.Transparent
+                                            },
+                                        contentColor =
+                                            if (selectedTab == index) {
+                                                ResultGreen
+                                            } else {
+                                                ResultMuted
+                                            }
+                                    )
+                                ) {
+                                    Text(
+                                        text = title,
+                                        fontSize = 14.sp,
+                                        fontWeight =
+                                            if (selectedTab == index) {
+                                                FontWeight.SemiBold
+                                            } else {
+                                                FontWeight.Normal
+                                            }
+                                    )
+                                }
                             }
-                        }
                     }
                 }
 
@@ -403,7 +405,8 @@ fun ItineraryResultScreen(
                     ) {
                         Row(
                             modifier = Modifier.padding(14.dp),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            horizontalArrangement =
+                                Arrangement.spacedBy(10.dp)
                         ) {
                             ResultIcon("coffee", Modifier.size(22.dp))
 
@@ -429,7 +432,8 @@ fun ItineraryResultScreen(
                     ) {
                         Column(
                             modifier = Modifier.padding(18.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                            verticalArrangement =
+                                Arrangement.spacedBy(12.dp)
                         ) {
                             Text(
                                 text = "A balanced $totalMinutes-minute day",
@@ -467,7 +471,9 @@ fun ItineraryResultScreen(
                         )
 
                         TextButton(
-                            onClick = { selectedTab = 1 },
+                            onClick = {
+                                onTabChanged(1)
+                            },
                             contentPadding = PaddingValues(
                                 start = 8.dp,
                                 top = 8.dp,
@@ -512,8 +518,7 @@ fun ItineraryResultScreen(
                         modifier = Modifier.weight(1f),
                         onClick = {
                             if (candidates.size > 1) {
-                                generation =
-                                    (generation + 1) % candidates.size
+                                onRegenerate()
                                 showMessage("Demo itinerary order updated.")
                             } else {
                                 showMessage(
@@ -721,18 +726,18 @@ private fun ItineraryPlaceCard(
 private fun ItineraryPlaceImage(imageName: String) {
     val context = LocalContext.current
 
-    // Optional images: the screen also works before they are added.
     val imageId = remember(context, imageName) {
         val id = context.resources.getIdentifier(
             imageName,
             "drawable",
             context.packageName
         )
+
         if (id != 0) {
             try {
                 context.resources.getDrawable(id, null)
                 id
-            } catch (e: Exception) {
+            } catch (_: Exception) {
                 0
             }
         } else {
@@ -776,7 +781,11 @@ private fun ResultAction(
         modifier = modifier.heightIn(min = 52.dp),
         shape = RoundedCornerShape(12.dp),
         color = if (filled) ResultGreen else Color.White,
-        border = if (filled) null else BorderStroke(1.dp, ResultGreen)
+        border = if (filled) {
+            null
+        } else {
+            BorderStroke(1.dp, ResultGreen)
+        }
     ) {
         Row(
             modifier = Modifier.padding(
@@ -828,9 +837,9 @@ private fun ItineraryRouteMap(stops: List<ResultPlace>) {
             val w = size.width
             val h = size.height
 
-            fun position(x: Float, y: Float) = Offset(w * x, h * y)
+            fun position(x: Float, y: Float) =
+                Offset(w * x, h * y)
 
-            // Green areas.
             drawRoundRect(
                 color = Color(0xFFD6E0C5),
                 topLeft = position(0.735f, 0.04f),
@@ -855,7 +864,6 @@ private fun ItineraryRouteMap(stops: List<ResultPlace>) {
                     androidx.compose.ui.geometry.CornerRadius(w * 0.03f)
             )
 
-            // Main roads.
             drawLine(
                 Color(0xFFDDB67B),
                 position(0f, 0.675f),
@@ -870,7 +878,6 @@ private fun ItineraryRouteMap(stops: List<ResultPlace>) {
                 strokeWidth = 2.dp.toPx()
             )
 
-            // Local streets.
             listOf(0.24f, 0.395f, 0.605f, 0.77f).forEach { x ->
                 drawLine(
                     Color.White,
@@ -898,17 +905,13 @@ private fun ItineraryRouteMap(stops: List<ResultPlace>) {
                     lineTo(w * 0.235f, h * first.y)
                     lineTo(w * first.x, h * first.y)
 
-                    markerPositions.drop(1).forEachIndexed { index, point ->
-                        val previous = markerPositions[index]
+                    markerPositions.drop(1)
+                        .forEachIndexed { index, point ->
+                            val previous = markerPositions[index]
 
-                        if (index == 0) {
-                            lineTo(w * point.x, h * previous.y)
-                            lineTo(w * point.x, h * point.y)
-                        } else {
                             lineTo(w * point.x, h * previous.y)
                             lineTo(w * point.x, h * point.y)
                         }
-                    }
                 }
 
                 drawPath(
@@ -945,7 +948,10 @@ private fun ItineraryRouteMap(stops: List<ResultPlace>) {
 
         Text(
             text = "AL HOFUF",
-            modifier = Modifier.padding(start = 18.dp, top = 22.dp),
+            modifier = Modifier.padding(
+                start = 18.dp,
+                top = 22.dp
+            ),
             color = ResultMuted,
             fontSize = 13.sp,
             fontWeight = FontWeight.Bold
@@ -986,7 +992,10 @@ private fun ItineraryRouteMap(stops: List<ResultPlace>) {
                 .align(Alignment.TopEnd)
                 .padding(16.dp)
                 .size(40.dp)
-                .background(Color.White, RoundedCornerShape(12.dp)),
+                .background(
+                    Color.White,
+                    RoundedCornerShape(12.dp)
+                ),
             contentAlignment = Alignment.Center
         ) {
             ResultIcon("target", Modifier.size(23.dp))
@@ -1055,9 +1064,15 @@ private fun ResultIcon(
         val scale = size.minDimension / 24f
         val stroke = 1.7f * scale
 
-        fun point(x: Float, y: Float) = Offset(x * scale, y * scale)
+        fun point(x: Float, y: Float) =
+            Offset(x * scale, y * scale)
 
-        fun line(x1: Float, y1: Float, x2: Float, y2: Float) {
+        fun line(
+            x1: Float,
+            y1: Float,
+            x2: Float,
+            y2: Float
+        ) {
             drawLine(
                 color = tint,
                 start = point(x1, y1),
@@ -1067,7 +1082,11 @@ private fun ResultIcon(
             )
         }
 
-        fun circle(x: Float, y: Float, radius: Float) {
+        fun circle(
+            x: Float,
+            y: Float,
+            radius: Float
+        ) {
             drawCircle(
                 color = tint,
                 radius = radius * scale,
@@ -1108,6 +1127,7 @@ private fun ResultIcon(
                     lineTo(9f, 18f)
                     close()
                 }
+
                 line(15f, 4f, 20f, 9f)
             }
 
@@ -1118,6 +1138,7 @@ private fun ResultIcon(
                     moveTo(4f, 15f)
                     cubicTo(7f, 24f, 21f, 22f, 21f, 13f)
                 }
+
                 line(20f, 3f, 20f, 9f)
                 line(20f, 9f, 14f, 9f)
                 line(4f, 21f, 4f, 15f)
@@ -1156,12 +1177,14 @@ private fun ResultIcon(
                     cubicTo(19f, 1f, 28f, 9f, 12f, 23f)
                     close()
                 }
+
                 circle(12f, 9f, 3f)
             }
 
             "target" -> {
                 circle(12f, 12f, 8f)
                 circle(12f, 12f, 3f)
+
                 line(12f, 1f, 12f, 5f)
                 line(12f, 19f, 12f, 23f)
                 line(1f, 12f, 5f, 12f)
@@ -1183,9 +1206,11 @@ private fun ResultIcon(
                     lineTo(9f, 21f)
                     quadraticTo(4f, 21f, 4f, 16f)
                     close()
+
                     moveTo(18f, 9f)
                     cubicTo(25f, 7f, 25f, 17f, 18f, 15f)
                 }
+
                 line(6f, 2f, 6f, 4f)
                 line(10f, 2f, 10f, 4f)
                 line(14f, 2f, 14f, 4f)
@@ -1198,12 +1223,14 @@ private fun ResultIcon(
                     size = Size(5f * scale, 10f * scale),
                     style = Stroke(stroke)
                 )
+
                 drawOval(
                     color = tint,
                     topLeft = point(14f, 7f),
                     size = Size(5f * scale, 10f * scale),
                     style = Stroke(stroke)
                 )
+
                 line(5f, 15f, 5f, 19f)
                 line(16f, 20f, 16f, 23f)
             }
@@ -1223,7 +1250,11 @@ private fun itineraryTime(totalMinutes: Int): String {
 
     val days = Math.floorDiv(totalMinutes, 1440)
 
-    return if (days > 0) "$time (+$days day)" else time
+    return if (days > 0) {
+        "$time (+$days day)"
+    } else {
+        time
+    }
 }
 
 @Preview(
@@ -1234,9 +1265,16 @@ private fun itineraryTime(totalMinutes: Int): String {
 @Composable
 fun ItineraryResultScreenPreview() {
     ProjectmobileappTheme {
+        var selectedTab by remember { mutableStateOf(0) }
+        var generation by remember { mutableStateOf(0) }
+
         ItineraryResultScreen(
             onBack = {},
-            onEditPlan = {}
+            onEditPlan = {},
+            selectedTab = selectedTab,
+            generation = generation,
+            onTabChanged = { selectedTab = it },
+            onRegenerate = { generation += 1 }
         )
     }
 }
