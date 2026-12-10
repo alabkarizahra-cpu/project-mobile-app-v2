@@ -280,11 +280,7 @@ fun ProfileScreen(
                 onClick = onJournalClick
             )
 
-            ProfileMenuItem(
-                icon = Icons.Outlined.CameraAlt,
-                title = "My reviews & photos",
-                onClick = onReviewsClick
-            )
+
         }
 
         ProfileSectionTitle("Account & preferences")

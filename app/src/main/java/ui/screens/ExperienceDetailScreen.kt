@@ -41,12 +41,17 @@ import java.util.UUID
 fun ExperienceDetailScreen(
     placeId: String,
     onBackClick: () -> Unit,
-    onReviewSubmit: (UserExperienceReview) -> Unit = {}
+    onReviewSubmit: (UserExperienceReview) -> Unit = {},
+    experienceItem: PlaceExperience? = null
 ) {
 
     val context = LocalContext.current
+    val reviewViewModel: ReviewViewModel =
+        androidx.lifecycle.viewmodel.compose.viewModel()
 
-    val place = remember(placeId) {
+    val place = remember(placeId, experienceItem) {
+        if (experienceItem != null) return@remember experienceItem
+
         val normalizedId = when (placeId) {
             "qaisariyah_exp" -> "qaisariyah"
             "diriyah_turaif_exp" -> "diriyah_turaif"
@@ -119,148 +124,6 @@ fun ExperienceDetailScreen(
         if (uri != null) {
             reviewPhotoUri = uri.toString()
         }
-    }
-
-    if (showReviewDialog) {
-
-        AlertDialog(
-            onDismissRequest = {
-                showReviewDialog = false
-            },
-
-            title = {
-                Text("Review ${place.title}")
-            },
-
-            text = {
-
-                Column(
-                    modifier = Modifier
-                        .heightIn(max = 400.dp)
-                        .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-
-                    Text("Your rating")
-
-                    Row {
-
-                        (1..5).forEach { value ->
-
-                            IconToggleButton(
-                                checked = reviewRating >= value,
-                                onCheckedChange = {
-                                    reviewRating = value
-                                },
-                                modifier = Modifier.size(42.dp)
-                            ) {
-
-                                Icon(
-                                    imageVector =
-                                        if (reviewRating >= value)
-                                            Icons.Filled.Star
-                                        else
-                                            Icons.Outlined.StarOutline,
-
-                                    contentDescription = "$value stars",
-                                    tint = PrimaryGreen
-                                )
-                            }
-                        }
-                    }
-
-                    OutlinedTextField(
-                        value = reviewComment,
-                        onValueChange = {
-                            reviewComment = it
-                        },
-                        label = {
-                            Text("Share your experience")
-                        },
-                        minLines = 3,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-
-                    OutlinedButton(
-                        onClick = {
-
-                            photoPicker.launch(
-                                PickVisualMediaRequest(
-                                    ActivityResultContracts
-                                        .PickVisualMedia.ImageOnly
-                                )
-                            )
-                        }
-                    ) {
-
-                        Text(
-                            if (reviewPhotoUri == null)
-                                "Add a photo (optional)"
-                            else
-                                "Change photo"
-                        )
-                    }
-
-                    if (reviewPhotoUri != null) {
-
-                        Text("Photo selected")
-
-                        TextButton(
-                            onClick = {
-                                reviewPhotoUri = null
-                            }
-                        ) {
-                            Text("Remove photo")
-                        }
-                    }
-                }
-            },
-
-            confirmButton = {
-
-                TextButton(
-                    enabled =
-                        reviewRating > 0 &&
-                                reviewComment.isNotBlank(),
-
-                    onClick = {
-
-                        onReviewSubmit(
-                            UserExperienceReview(
-                                id = UUID.randomUUID().toString(),
-                                placeId = placeId,
-                                placeTitle = place.title,
-                                rating = reviewRating,
-                                comment = reviewComment.trim(),
-                                photoUri = reviewPhotoUri
-                            )
-                        )
-
-                        showReviewDialog = false
-                        reviewRating = 0
-                        reviewComment = ""
-                        reviewPhotoUri = null
-                    }
-                ) {
-
-                    Text(
-                        text = "Save review",
-                        color = PrimaryGreen
-                    )
-                }
-            },
-
-            dismissButton = {
-
-                TextButton(
-                    onClick = {
-                        showReviewDialog = false
-                    }
-                ) {
-                    Text("Cancel")
-                }
-            }
-        )
     }
 
     Scaffold(
@@ -749,122 +612,7 @@ fun ExperienceDetailScreen(
                 }
             }
 
-            item {
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-
-                    horizontalArrangement =
-                        Arrangement.SpaceBetween,
-
-                    verticalAlignment =
-                        Alignment.CenterVertically
-                ) {
-
-                    Text(
-                        text = "Traveler notes",
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = DarkText
-                    )
-
-                    TextButton(
-                        onClick = {
-                            showReviewDialog = true
-                        }
-                    ) {
-
-                        Text(
-                            text = "Write review",
-                            fontWeight = FontWeight.SemiBold,
-                            color = PrimaryGreen
-                        )
-                    }
-                }
-            }
-
-            item {
-
-                val review = place.review
-
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = Color.White,
-                    shadowElevation = 1.dp,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-
-                    Column(
-                        modifier = Modifier.padding(16.dp)
-                    ) {
-
-                        if (review.authorName.isNotBlank()) {
-
-                            Row(
-                                verticalAlignment =
-                                    Alignment.CenterVertically
-                            ) {
-
-                                Box(
-                                    contentAlignment =
-                                        Alignment.Center,
-
-                                    modifier = Modifier
-                                        .size(40.dp)
-                                        .clip(CircleShape)
-                                        .background(LightPillBg)
-                                ) {
-
-                                    Text(
-                                        text = review.initials,
-                                        fontWeight = FontWeight.Bold,
-                                        color = PrimaryGreen
-                                    )
-                                }
-
-                                Spacer(
-                                    modifier = Modifier.width(10.dp)
-                                )
-
-                                Column {
-
-                                    Text(
-                                        text = review.authorName,
-                                        fontWeight = FontWeight.Bold,
-                                        color = DarkText
-                                    )
-
-                                    Text(
-                                        text =
-                                            "${review.rating} ★ · ${review.date}",
-                                        fontSize = 12.sp,
-                                        color = MutedText
-                                    )
-                                }
-                            }
-
-                            Spacer(
-                                modifier = Modifier.height(10.dp)
-                            )
-
-                            Text(
-                                text = review.comment,
-                                fontSize = 14.sp,
-                                lineHeight = 20.sp,
-                                color = DarkText
-                            )
-
-                        } else {
-
-                            Text(
-                                text = "No traveler reviews yet.",
-                                fontSize = 13.sp,
-                                color = MutedText
-                            )
-                        }
-                    }
-                }
-            }
 
             item {
 
