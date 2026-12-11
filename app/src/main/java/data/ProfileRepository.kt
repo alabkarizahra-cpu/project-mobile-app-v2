@@ -24,7 +24,36 @@ class ProfileRepository {
                 Tasks.forResult(interests)
             }
     }
+    fun getSavedPlansCount(): Task<Int> {
+        val userId = FirebaseAuth.getInstance().currentUser?.uid
+            ?: return Tasks.forException(
+                IllegalStateException("Sign in to view saved plans.")
+            )
 
+        return FirebaseFirestore.getInstance()
+            .collection("users")
+            .document(userId)
+            .collection("itineraries")
+            .get()
+            .onSuccessTask { snapshot ->
+                Tasks.forResult(snapshot.size())
+            }
+    }
+    fun getJoinedCommunitiesCount(): Task<Int> {
+        val userId = FirebaseAuth.getInstance().currentUser?.uid
+            ?: return Tasks.forException(
+                IllegalStateException("Sign in to view joined communities.")
+            )
+
+        return FirebaseFirestore.getInstance()
+            .collection("users")
+            .document(userId)
+            .collection("joinedCommunities")
+            .get()
+            .onSuccessTask { snapshot ->
+                Tasks.forResult(snapshot.size())
+            }
+    }
     fun saveInterests(interests: List<String>): Task<Void> {
         val userId = FirebaseAuth.getInstance().currentUser?.uid
             ?: return Tasks.forException(IllegalStateException("Sign in to save interests."))
