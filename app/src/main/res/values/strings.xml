@@ -67,4 +67,39 @@
     <string name="onboarding_feature_three_title">Explore with local communities</string>
     <string name="onboarding_feature_three_description">Share tips and join memorable trips.</string>
 
+    <!-- Build My Day -->
+    <string name="day_header">Build My Day</string>
+    <string name="day_title">Your time. Your kind of adventure.</string>
+    <string name="day_description">Bring together the places you’ll love into one easy-to-follow day.</string>
+    <string name="day_interests">Interests</string>
+
+    <string name="day_heritage">Heritage</string>
+    <string name="day_heritage_description">Historic places and local stories</string>
+    <string name="day_food">Food</string>
+    <string name="day_food_description">Traditional tastes and coffee stops</string>
+    <string name="day_nature">Nature</string>
+    <string name="day_nature_description">Green oases and outdoor escapes</string>
+    <string name="day_arts">Arts</string>
+    <string name="day_arts_description">Creative spaces and exhibitions</string>
+    <string name="day_crafts">Crafts</string>
+    <string name="day_crafts_description">Hands-on workshops and artisans</string>
+
+    <string name="day_available_time">Available time</string>
+    <string name="day_hours">%1$d hours</string>
+    <string name="day_duration_short">A short escape · 1–2 experiences</string>
+    <string name="day_duration_medium">A relaxed morning · 3 experiences</string>
+    <string name="day_duration_long">A fuller day · Time to explore more</string>
+    <string name="day_start_time">Preferred start time</string>
+
+    <string name="day_starting_point">Starting point</string>
+    <string name="day_selected_area_saudi">Selected starting area · Saudi Arabia</string>
+    <string name="day_selected_area">Selected starting area</string>
+    <string name="day_use_location">Use current location</string>
+    <string name="day_location_unavailable">Location is not connected yet. You can enter your starting area below.</string>
+    <string name="day_search_placeholder">Search a city or neighborhood</string>
+    <string name="day_location_explanation">Allow location access to suggest nearby places. Your location is used for planning only; manual selection works too.</string>
+
+    <string name="day_demo_notice">This sample plan is a demonstration, not a booking.</string>
+    <string name="day_interest_required">Select at least one interest.</string>
+    <string name="day_generate">Generate itinerary</string>
 </resources>

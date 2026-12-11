@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="itinerary_header">BUILD MY DAY</string>
+    <string name="itinerary_title_morning">Your Al Ahsa morning</string>
+    <string name="itinerary_title_afternoon">Your Al Ahsa afternoon</string>
+    <string name="itinerary_title_evening">Your Al Ahsa evening</string>
+    <string name="itinerary_hours">%1$d hours of local discovery</string>
+    <string name="itinerary_location_time">%1$s · %2$s–%3$s</string>
+    <string name="itinerary_time_range">%1$s–%2$s</string>
+    <plurals name="itinerary_time_next_day">
+        <item quantity="one">%1$s (+%2$d day)</item>
+        <item quantity="other">%1$s (+%2$d days)</item>
+    </plurals>
+
+    <string name="itinerary_tab_plan">Itinerary</string>
+    <string name="itinerary_tab_map">Map</string>
+    <string name="itinerary_empty">No places match the selected interests.</string>
+    <string name="itinerary_transfer">%1$s–%2$s · 15 min transfer (demo)</string>
+    <string name="itinerary_break">%1$s–%2$s · Flexible break. Pause for coffee or give yourself a little extra time.</string>
+    <string name="itinerary_balance_title">A balanced %1$d-minute day</string>
+    <string name="itinerary_balance_detail">%1$d min visits + %2$d min travel + %3$d min flexible time. Finish at %4$s.</string>
+    <string name="itinerary_route_glance">Your route, at a glance</string>
+    <string name="itinerary_view_map">View map</string>
+    <string name="itinerary_minutes">%1$d min</string>
+    <string name="itinerary_demo_note">Demo itinerary. Travel times, workshop participation and opening hours are illustrative. Confirm details before going.</string>
+
+    <string name="itinerary_edit">Edit plan</string>
+    <string name="itinerary_regenerate">Regenerate</string>
+    <string name="itinerary_save">Save day</string>
+    <string name="itinerary_start">Start route</string>
+    <string name="itinerary_back_hint">Open this screen from Build My Day to go back.</string>
+    <string name="itinerary_edit_hint">Open this screen from Build My Day to edit.</string>
+    <string name="itinerary_updated">Demo itinerary order updated.</string>
+    <string name="itinerary_more_interests">Choose more interests for another demo order.</string>
+    <string name="itinerary_save_unavailable">Saving is not connected yet.</string>
+    <string name="itinerary_no_landmarks">No named landmarks are available to open.</string>
+    <string name="itinerary_named_only">Google Maps includes named landmarks only. Sample activities are excluded.</string>
+    <string name="itinerary_maps_unavailable">No app is available to open Google Maps.</string>
+
+    <string name="itinerary_souq">Qaisariyah Souq</string>
+    <string name="itinerary_souq_detail">Taste local bites and wander heritage lanes.</string>
+    <string name="itinerary_palace">Ibrahim Palace</string>
+    <string name="itinerary_palace_detail">Discover Al Ahsa’s architecture and stories.</string>
+    <string name="itinerary_workshop">Palm-weaving workshop</string>
+    <string name="itinerary_workshop_short">Palm workshop</string>
+    <string name="itinerary_workshop_detail">Try a traditional craft with a local artisan.</string>
+    <string name="itinerary_nature_stop">Nature stop</string>
+    <string name="itinerary_nature_detail">Enjoy green spaces and a quiet outdoor escape.</string>
+    <string name="itinerary_art_stop">Art exhibition</string>
+    <string name="itinerary_art_detail">Explore creative spaces and local exhibitions.</string>
+
+    <string name="itinerary_interest_heritage">Heritage</string>
+    <string name="itinerary_interest_food">Food</string>
+    <string name="itinerary_interest_crafts">Crafts</string>
+    <string name="itinerary_interest_nature">Nature</string>
+    <string name="itinerary_interest_arts">Arts</string>
+
+    <string name="itinerary_map_hofuf">AL HOFUF</string>
+    <string name="itinerary_map_koot">Al Koot</string>
+    <string name="itinerary_map_gardens">Palm gardens</string>
+    <string name="itinerary_map_road">King Abdulaziz Road</string>
+    <string name="itinerary_map_scale">Illustrative map · 500 m</string>
+    <string name="itinerary_map_description">Illustrative route map. %1$s</string>
+    <string name="itinerary_map_stop">Stop %1$d, %2$s.</string>
+</resources>
