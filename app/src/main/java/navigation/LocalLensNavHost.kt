@@ -545,6 +545,7 @@ fun LocalLensNavHost() {
         }
         // 06 - Community Trips
         composable(LocalLensRoutes.CommunityTrips) {
+
             CommunityTripsScreen(
                 onCommunityClick = { communityId ->
                     navController.navigate(
@@ -556,8 +557,33 @@ fun LocalLensNavHost() {
                     navController.navigate(
                         "${LocalLensRoutes.TripDetails}?tripId=${Uri.encode(tripId.toString())}"
                     )
+                },
+
+                onHomeClick = {
+                    navController.navigate(LocalLensRoutes.Home) {
+                        launchSingleTop = true
+                    }
+                },
+
+                onExploreClick = {
+                    navController.navigate(LocalLensRoutes.Explore) {
+                        launchSingleTop = true
+                    }
+                },
+
+                onMapClick = {
+                    navController.navigate(LocalLensRoutes.Map) {
+                        launchSingleTop = true
+                    }
+                },
+
+                onProfileClick = {
+                    navController.navigate(LocalLensRoutes.Profile) {
+                        launchSingleTop = true
+                    }
                 }
             )
+
         }
 
         // 07 - Community Details
@@ -573,17 +599,45 @@ fun LocalLensNavHost() {
             val communityId =
                 backStackEntry.arguments?.getString("communityId")
                     ?: ""
+
             CommunityDetailsScreen(
                 communityId = communityId,
+
                 onBackClick = {
                     navController.popBackStack()
                 },
+
                 onTripClick = { tripId ->
                     navController.navigate(
                         "${LocalLensRoutes.TripDetails}?tripId=${Uri.encode(tripId.toString())}"
                     )
+                },
+
+                onHomeClick = {
+                    navController.navigate(LocalLensRoutes.Home) {
+                        launchSingleTop = true
+                    }
+                },
+
+                onExploreClick = {
+                    navController.navigate(LocalLensRoutes.Explore) {
+                        launchSingleTop = true
+                    }
+                },
+
+                onMapClick = {
+                    navController.navigate(LocalLensRoutes.Map) {
+                        launchSingleTop = true
+                    }
+                },
+
+                onProfileClick = {
+                    navController.navigate(LocalLensRoutes.Profile) {
+                        launchSingleTop = true
+                    }
                 }
             )
+
         }
     }
 }
