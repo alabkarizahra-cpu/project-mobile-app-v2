@@ -14,6 +14,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.example.project_mobile_app.ui.theme.*
+import data.CommunityRepository
+import data.CommunityData
+import data.CommunityTripData
+import com.google.android.gms.tasks.Tasks
 
 // Community table
 data class Community(
@@ -40,9 +44,55 @@ data class GroupTrip(
 @Composable
 fun CommunityTripsScreen(
     onCommunityClick: (String) -> Unit = {},
-    onTripClick: (String) -> Unit = {}
+    onTripClick: (String) -> Unit = {},
+    onHomeClick: () -> Unit = {},
+    onExploreClick: () -> Unit = {},
+    onMapClick: () -> Unit = {},
+    onProfileClick: () -> Unit = {}
 ) {
     var searchText by remember { mutableStateOf("") }
+    val repository = remember { CommunityRepository() }
+
+    var firebaseCommunities by remember {
+        mutableStateOf<List<CommunityData>>(emptyList())
+    }
+
+    var firebaseTrips by remember {
+        mutableStateOf<List<CommunityTripData>>(emptyList())
+    }
+
+    var isLoading by remember {
+        mutableStateOf(true)
+    }
+
+    var errorMessage by remember {
+        mutableStateOf<String?>(null)
+    }
+    LaunchedEffect(Unit) {
+        repository.getCommunities()
+            .addOnSuccessListener { result ->
+
+                firebaseCommunities = result
+
+                val tripTasks = result.map { community ->
+                    repository.getCommunityTrips(community.communityId)
+                }
+
+                Tasks.whenAllSuccess<List<CommunityTripData>>(tripTasks)
+                    .addOnSuccessListener { tripLists ->
+                        firebaseTrips = tripLists.flatten()
+                        isLoading = false
+                    }
+                    .addOnFailureListener { error ->
+                        errorMessage = error.message
+                        isLoading = false
+                    }
+            }
+            .addOnFailureListener { error ->
+                errorMessage = error.message
+                isLoading = false
+            }
+    }
 
     // Temporary sample data
     // These records will be replaced by Firebase data.
@@ -107,18 +157,27 @@ fun CommunityTripsScreen(
         )
     )
 
-    val filteredCommunities = communities.filter {
+    val filteredCommunities = firebaseCommunities.filter {
         it.name.contains(searchText, ignoreCase = true) ||
                 it.description.contains(searchText, ignoreCase = true)
     }
 
-    val filteredTrips = trips.filter {
+    val filteredTrips = firebaseTrips.filter {
         it.title.contains(searchText, ignoreCase = true) ||
-                it.destination.contains(searchText, ignoreCase = true)
+                it.meetupPlace.orEmpty().contains(searchText, ignoreCase = true)
     }
 
     Scaffold(
-        containerColor = LocalLensBeige
+        containerColor = LocalLensBeige,
+        bottomBar = {
+            CommunityBottomBar(
+                onHomeClick = onHomeClick,
+                onExploreClick = onExploreClick,
+                onMapClick = onMapClick,
+                onCommunitiesClick = {},
+                onProfileClick = onProfileClick
+            )
+        }
     ) { innerPadding ->
 
         LazyColumn(
@@ -234,9 +293,9 @@ fun CommunityTripsScreen(
 
 @Composable
 fun CommunityCard(
-    community: Community,
+    community: CommunityData,
     onClick: () -> Unit
-) {
+){
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
@@ -294,9 +353,9 @@ fun CommunityCard(
 
 @Composable
 fun TripCard(
-    trip: GroupTrip,
+    trip: CommunityTripData,
     onClick: () -> Unit
-) {
+){
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
@@ -316,29 +375,31 @@ fun TripCard(
 
             Spacer(modifier = Modifier.height(8.dp))
 
+
             Text(
-                text = "📍 ${trip.destination}",
+                text = "📍 ${trip.meetupPlace ?: "Location not specified"}",
                 style = MaterialTheme.typography.bodyMedium,
                 color = LocalLensBlack
             )
 
             Text(
-                text = "📅 ${trip.startDate} - ${trip.endDate}",
+                text = "📅 ${trip.dateLabel}",
                 style = MaterialTheme.typography.bodyMedium,
                 color = LocalLensGray
             )
 
             Text(
-                text = "Meeting time: ${trip.meetingTime}",
+                text = "Meeting time: ${trip.meetupTime ?: "Not specified"}",
                 style = MaterialTheme.typography.bodyMedium,
                 color = LocalLensGray
             )
 
             Text(
-                text = "Meeting point: ${trip.meetingPoint}",
+                text = "Meeting point: ${trip.meetupPlace ?: "Not specified"}",
                 style = MaterialTheme.typography.bodyMedium,
                 color = LocalLensGray
             )
+
 
             Spacer(modifier = Modifier.height(12.dp))
 
