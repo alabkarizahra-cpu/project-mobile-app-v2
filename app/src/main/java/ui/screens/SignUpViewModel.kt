@@ -1,7 +1,7 @@
 package ui.screens
 
 import androidx.lifecycle.ViewModel
-import data.repository.AuthRepository
+import data.FirebaseAuthRepository
 import com.google.firebase.auth.FirebaseUser
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -52,7 +52,7 @@ sealed interface SignUpEvent {
 
 class SignUpViewModel : ViewModel() {
 
-    private val repository = AuthRepository()
+    private val repository = FirebaseAuthRepository()
 
     private val _uiState = MutableStateFlow(SignUpUiState())
     val uiState = _uiState.asStateFlow()

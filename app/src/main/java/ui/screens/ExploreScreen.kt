@@ -3,78 +3,63 @@ package ui.screens
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Bookmark
-import androidx.compose.material.icons.filled.BookmarkBorder
-import androidx.compose.material.icons.filled.Explore
-import androidx.compose.material.icons.filled.Groups
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Map
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.example.project_mobile_app.R
-import com.example.project_mobile_app.ui.theme.LocalLensBeige
-import com.example.project_mobile_app.ui.theme.LocalLensGray
-import com.example.project_mobile_app.ui.theme.LocalLensGreen
-import com.example.project_mobile_app.ui.theme.LocalLensLightGreen
-import com.example.project_mobile_app.ui.theme.LocalLensWhite
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.project_mobile_app.ui.theme.ProjectmobileappTheme
 
-private data class ExploreExperienceItem(
-    val id: String,
-    val title: String,
-    val category: String,
-    val areaTag: String,
-    val subtitle: String,
-    val rating: String,
-    val isFeatured: Boolean,
-    val imageRes: Int
-)
+@Composable
+fun ExploreRoute(
+    viewModel: ExploreViewModel = viewModel(),
+    onNavigateToHome: () -> Unit = {},
+    onNavigateToExplore: () -> Unit = {},
+    onNavigateToMap: () -> Unit = {},
+    onNavigateToCommunity: () -> Unit = {},
+    onNavigateToProfile: () -> Unit = {},
+    onNavigateToExperienceDetails: (String) -> Unit = {},
+    onBackClick: () -> Unit = {}
+) {
+    val uiState by viewModel.uiState.collectAsState()
 
-// Navigation / Route callbacks for ExploreScreen (Milestone 3_Stage 2)
+    LaunchedEffect(Unit) {
+        viewModel.refreshSavedIds()
+    }
+
+    ExploreScreenContent(
+        uiState = uiState,
+        onSearchQueryChange = viewModel::onSearchQueryChange,
+        onCategorySelected = viewModel::onCategorySelected,
+        onToggleTopRated = viewModel::onToggleTopRated,
+        onResetFilters = viewModel::onResetFilters,
+        onToggleBookmark = viewModel::onToggleBookmark,
+        onNavigateToHome = onNavigateToHome,
+        onNavigateToExplore = onNavigateToExplore,
+        onNavigateToMap = onNavigateToMap,
+        onNavigateToCommunity = onNavigateToCommunity,
+        onNavigateToProfile = onNavigateToProfile,
+        onNavigateToExperienceDetails = onNavigateToExperienceDetails,
+        onBackClick = onBackClick
+    )
+}
+
 @Composable
 fun ExploreScreen(
     onNavigateToHome: () -> Unit = {},
@@ -82,77 +67,112 @@ fun ExploreScreen(
     onNavigateToMap: () -> Unit = {},
     onNavigateToCommunity: () -> Unit = {},
     onNavigateToProfile: () -> Unit = {},
-    onNavigateToExperienceDetails: (String) -> Unit = {}
+    onNavigateToExperienceDetails: (String) -> Unit = {},
+    onBackClick: () -> Unit = {}
 ) {
-    val categories = listOf("All", "Heritage", "Crafts", "Nature", "Food")
-    val quickFilters = listOf("Near me", "Top rated", "Half-day")
+    ExploreRoute(
+        onNavigateToHome = onNavigateToHome,
+        onNavigateToExplore = onNavigateToExplore,
+        onNavigateToMap = onNavigateToMap,
+        onNavigateToCommunity = onNavigateToCommunity,
+        onNavigateToProfile = onNavigateToProfile,
+        onNavigateToExperienceDetails = onNavigateToExperienceDetails,
+        onBackClick = onBackClick
+    )
+}
 
-    var searchQuery by remember { mutableStateOf("") }
-    var selectedCategory by remember { mutableStateOf("All") }
-    var selectedQuickFilter by remember { mutableStateOf<String?>(null) }
-    var bookmarkedIds by remember { mutableStateOf(setOf("qaisariyah_exp")) }
-
-    val allExperiences = listOf(
-        ExploreExperienceItem(
-            id = "qaisariyah_exp",
-            title = "Qaisariyah Souq",
-            category = "Heritage",
-            areaTag = "Al-Ahsa",
-            subtitle = "Historic covered market with spices, textiles, and local stories",
-            rating = "4.8",
-            isFeatured = true,
-            imageRes = R.drawable.qaisariyah_souq
-        ),
-        ExploreExperienceItem(
-            id = "diriyah_turaif_exp",
-            title = "At-Turaif District",
-            category = "Nature",
-            areaTag = "Diriyah",
-            subtitle = "Mud-brick heritage trails and scenic historic walks",
-            rating = "4.9",
-            isFeatured = true,
-            imageRes = R.drawable.diriyah_turaif
-        ),
-        ExploreExperienceItem(
-            id = "palm_weaving_exp",
-            title = "Palm Weaving Craft",
-            category = "Crafts",
-            areaTag = "Al-Ahsa",
-            subtitle = "Traditional palm frond weaving and heritage artisans",
-            rating = "4.7",
-            isFeatured = false,
-            imageRes = R.drawable.palm_weaving
-        ),
-        ExploreExperienceItem(
-            id = "journal_mountain_exp",
-            title = "Scenic Mountain Trail",
-            category = "Nature",
-            areaTag = "Riyadh",
-            subtitle = "Quiet morning walk along dramatic cliffs and trails",
-            rating = "4.6",
-            isFeatured = false,
-            imageRes = R.drawable.journal_mountain
-        )
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ExploreScreenContent(
+    uiState: ExploreUiState,
+    onSearchQueryChange: (String) -> Unit = {},
+    onCategorySelected: (String) -> Unit = {},
+    onToggleTopRated: () -> Unit = {},
+    onResetFilters: () -> Unit = {},
+    onToggleBookmark: (PlaceExperience) -> Unit = {},
+    onNavigateToHome: () -> Unit = {},
+    onNavigateToExplore: () -> Unit = {},
+    onNavigateToMap: () -> Unit = {},
+    onNavigateToCommunity: () -> Unit = {},
+    onNavigateToProfile: () -> Unit = {},
+    onNavigateToExperienceDetails: (String) -> Unit = {},
+    onBackClick: () -> Unit = {}
+) {
+    val categories = listOf(
+        "All",
+        "Heritage",
+        "Food",
+        "Entertainment",
+        "Crafts",
+        "Nature"
     )
 
-    val filteredExperiences = allExperiences.filter { item ->
-        val matchesCategory = selectedCategory == "All" || item.category == selectedCategory
-        val matchesSearch = searchQuery.isBlank() ||
-                item.title.contains(searchQuery, ignoreCase = true) ||
-                item.category.contains(searchQuery, ignoreCase = true) ||
-                item.areaTag.contains(searchQuery, ignoreCase = true)
-        val matchesQuick = when (selectedQuickFilter) {
-            "Top rated" -> (item.rating.toDoubleOrNull() ?: 0.0) >= 4.8
-            else -> true
+    val allExperiences = remember(uiState.places) {
+        if (uiState.places.isNotEmpty()) {
+            uiState.places.distinctBy { it.id }
+        } else {
+            (RiyadhDemoData.places + AdditionalExperienceData.places).distinctBy { it.id }
         }
-        matchesCategory && matchesSearch && matchesQuick
     }
 
-    val featuredItems = filteredExperiences.filter { it.isFeatured }
-    val moreWaysItems = filteredExperiences.filter { !it.isFeatured }
+    val filteredExperiences = remember(
+        uiState.searchQuery,
+        uiState.selectedCategory,
+        uiState.topRated,
+        allExperiences
+    ) {
+        val query = uiState.searchQuery.trim()
+
+        val results = allExperiences.filter { place ->
+            val matchesCategory =
+                uiState.selectedCategory == "All" ||
+                        place.filterCategory.equals(uiState.selectedCategory, ignoreCase = true) ||
+                        place.categoryBadge.contains(uiState.selectedCategory, ignoreCase = true)
+
+            val matchesSearch =
+                query.isBlank() ||
+                        place.title.contains(query, ignoreCase = true) ||
+                        place.locationText.contains(query, ignoreCase = true) ||
+                        place.categoryBadge.contains(query, ignoreCase = true)
+
+            val matchesRating =
+                !uiState.topRated || place.rating >= 4.8
+
+            matchesCategory && matchesSearch && matchesRating
+        }
+
+        if (uiState.topRated) {
+            results.sortedByDescending { it.rating }
+        } else {
+            results
+        }
+    }
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = ScreenBg,
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(
+                        "Explore",
+                        fontWeight = FontWeight.Bold,
+                        color = DarkText
+                    )
+                },
+                navigationIcon = {
+                    IconButton(onClick = onBackClick) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Back",
+                            tint = PrimaryGreen
+                        )
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = ScreenBg
+                )
+            )
+        },
         bottomBar = {
             ExploreBottomNavBar(
                 selectedTab = "explore",
@@ -163,297 +183,394 @@ fun ExploreScreen(
                 onProfileClick = onNavigateToProfile
             )
         }
-    ) { innerPadding ->
+    ) { paddingValues ->
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
+                .padding(paddingValues),
+            contentPadding = PaddingValues(
+                horizontal = 16.dp,
+                vertical = 16.dp
+            ),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Header & Search field
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = "DISCOVER SAUDI ARABIA",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.sp,
+                        color = PrimaryGreen
+                    )
                     Text(
                         text = "Explore experiences",
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = MaterialTheme.colorScheme.onBackground
+                        fontSize = 26.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = DarkText
                     )
+                    Text(
+                        text = "Discover culture, heritage, food and unforgettable local experiences.",
+                        fontSize = 13.sp,
+                        color = MutedText,
+                        lineHeight = 20.sp
+                    )
+                }
+            }
 
-                    OutlinedTextField(
-                        value = searchQuery,
-                        onValueChange = { searchQuery = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        shape = RoundedCornerShape(14.dp),
+            item {
+                OutlinedTextField(
+                    value = uiState.searchQuery,
+                    onValueChange = onSearchQueryChange,
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    shape = RoundedCornerShape(16.dp),
+                    placeholder = {
+                        Text(
+                            text = "Search places or districts...",
+                            fontSize = 13.sp,
+                            color = MutedText
+                        )
+                    },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Default.Search,
+                            contentDescription = "Search experiences",
+                            tint = PrimaryGreen
+                        )
+                    },
+                    trailingIcon = {
+                        if (uiState.searchQuery.isNotEmpty()) {
+                            IconButton(onClick = { onSearchQueryChange("") }) {
+                                Icon(
+                                    imageVector = Icons.Default.Close,
+                                    contentDescription = "Clear search",
+                                    tint = MutedText
+                                )
+                            }
+                        }
+                    },
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = Color.White,
+                        unfocusedContainerColor = Color.White,
+                        focusedTextColor = DarkText,
+                        unfocusedTextColor = DarkText,
+                        focusedBorderColor = PrimaryGreen,
+                        unfocusedBorderColor = LightPillBg
+                    )
+                )
+            }
+
+            item {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    categories.forEach { category ->
+                        FilterChip(
+                            selected = uiState.selectedCategory == category,
+                            onClick = { onCategorySelected(category) },
+                            label = {
+                                Text(
+                                    text = category,
+                                    fontSize = 12.sp
+                                )
+                            },
+                            colors = FilterChipDefaults.filterChipColors(
+                                containerColor = Color.White,
+                                labelColor = DarkText,
+                                selectedContainerColor = PrimaryGreen,
+                                selectedLabelColor = Color.White
+                            )
+                        )
+                    }
+                }
+            }
+
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    FilterChip(
+                        selected = uiState.topRated,
+                        onClick = onToggleTopRated,
+                        label = { Text("Top rated") },
                         leadingIcon = {
                             Icon(
-                                imageVector = Icons.Filled.Search,
-                                contentDescription = "Search experiences",
-                                tint = LocalLensGray
+                                imageVector = Icons.Filled.Star,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
                             )
                         },
-                        placeholder = {
-                            Text(
-                                text = "Search places, crafts, or areas...",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = LocalLensGray
-                            )
-                        },
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedContainerColor = MaterialTheme.colorScheme.surface,
-                            unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-                            focusedBorderColor = LocalLensGreen,
-                            unfocusedBorderColor = LocalLensBeige
+                        colors = FilterChipDefaults.filterChipColors(
+                            containerColor = SelectedChipBg,
+                            labelColor = PrimaryGreen,
+                            selectedContainerColor = PrimaryGreen,
+                            selectedLabelColor = Color.White,
+                            selectedLeadingIconColor = Color.White
                         )
                     )
+
+                    Spacer(modifier = Modifier.weight(1f))
+
+                    if (
+                        uiState.searchQuery.isNotBlank() ||
+                        uiState.selectedCategory != "All" ||
+                        uiState.topRated
+                    ) {
+                        TextButton(onClick = onResetFilters) {
+                            Text(
+                                text = "Reset filters",
+                                color = PrimaryGreen
+                            )
+                        }
+                    }
                 }
             }
 
-            // Category & secondary filter chips
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        categories.forEach { category ->
-                            val isSelected = selectedCategory == category
-                            FilterChip(
-                                selected = isSelected,
-                                onClick = { selectedCategory = category },
-                                label = {
-                                    Text(
-                                        text = category,
-                                        style = MaterialTheme.typography.labelLarge
-                                    )
-                                },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    containerColor = MaterialTheme.colorScheme.surface,
-                                    labelColor = MaterialTheme.colorScheme.onSurface,
-                                    selectedContainerColor = LocalLensGreen,
-                                    selectedLabelColor = LocalLensWhite
-                                )
-                            )
-                        }
-                    }
-
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        quickFilters.forEach { filter ->
-                            val isSelected = selectedQuickFilter == filter
-                            FilterChip(
-                                selected = isSelected,
-                                onClick = {
-                                    selectedQuickFilter = if (isSelected) null else filter
-                                },
-                                label = {
-                                    Text(
-                                        text = filter,
-                                        style = MaterialTheme.typography.labelSmall
-                                    )
-                                },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    containerColor = LocalLensLightGreen,
-                                    labelColor = LocalLensGreen,
-                                    selectedContainerColor = LocalLensGreen,
-                                    selectedLabelColor = LocalLensWhite
-                                )
-                            )
-                        }
-                    }
-                }
-            }
-
-            // "Heritage, near and far" section
-            if (featuredItems.isNotEmpty()) {
-                item {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
-                        text = "Heritage, near and far",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onBackground
+                        text = if (uiState.topRated) "Top rated experiences" else "Discover experiences",
+                        fontSize = 19.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = DarkText
+                    )
+                    Text(
+                        text = "${filteredExperiences.size} places found",
+                        fontSize = 12.sp,
+                        color = MutedText
                     )
                 }
-
-                items(featuredItems, key = { it.id }) { experience ->
-                    val isSaved = experience.id in bookmarkedIds
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onNavigateToExperienceDetails(experience.id) },
-                        shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surface
-                        )
-                    ) {
-                        Column {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(140.dp)
-                            ) {
-                                Image(
-                                    painter = painterResource(id = experience.imageRes),
-                                    contentDescription = experience.title,
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier.fillMaxSize()
-                                )
-
-                                Surface(
-                                    shape = RoundedCornerShape(8.dp),
-                                    color = LocalLensLightGreen,
-                                    modifier = Modifier
-                                        .align(Alignment.TopStart)
-                                        .padding(12.dp)
-                                ) {
-                                    Text(
-                                        text = "${experience.category} • ${experience.areaTag}",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = LocalLensGreen,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                    )
-                                }
-
-                                Surface(
-                                    shape = RoundedCornerShape(50),
-                                    color = LocalLensWhite.copy(alpha = 0.9f),
-                                    modifier = Modifier
-                                        .align(Alignment.TopEnd)
-                                        .padding(8.dp)
-                                ) {
-                                    IconButton(
-                                        onClick = {
-                                            bookmarkedIds = if (isSaved) {
-                                                bookmarkedIds - experience.id
-                                            } else {
-                                                bookmarkedIds + experience.id
-                                            }
-                                        },
-                                        modifier = Modifier.size(36.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = if (isSaved) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder,
-                                            contentDescription = "Save experience",
-                                            tint = LocalLensGreen
-                                        )
-                                    }
-                                }
-                            }
-
-                            Column(
-                                modifier = Modifier.padding(14.dp),
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = experience.title,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
-                                    Text(
-                                        text = "★ ${experience.rating}",
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = LocalLensGreen
-                                    )
-                                }
-                                Text(
-                                    text = experience.subtitle,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = LocalLensGray
-                                )
-                            }
-                        }
-                    }
-                }
             }
 
-            // "More ways to explore" section
-            if (moreWaysItems.isNotEmpty()) {
+            if (uiState.isLoading && uiState.places.isEmpty()) {
                 item {
-                    Text(
-                        text = "More ways to explore",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onBackground
-                    )
-                }
-
-                items(moreWaysItems, key = { it.id }) { experience ->
-                    Card(
+                    Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { onNavigateToExperienceDetails(experience.id) },
-                        shape = RoundedCornerShape(14.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surface
-                        )
+                            .padding(vertical = 24.dp),
+                        contentAlignment = Alignment.Center
                     ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(12.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Image(
-                                painter = painterResource(id = experience.imageRes),
-                                contentDescription = experience.title,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier
-                                    .size(58.dp)
-                                    .clip(RoundedCornerShape(10.dp))
-                            )
-
-                            Spacer(modifier = Modifier.width(12.dp))
-
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = experience.title,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                Text(
-                                    text = "${experience.areaTag} • ${experience.subtitle}",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = LocalLensGray,
-                                    maxLines = 1
-                                )
-                            }
-
-                            Text(
-                                text = "★ ${experience.rating}",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = LocalLensGreen
-                            )
-                        }
+                        CircularProgressIndicator(color = PrimaryGreen)
                     }
                 }
-            }
-
-            if (filteredExperiences.isEmpty()) {
+            } else if (filteredExperiences.isEmpty()) {
                 item {
-                    Card(
+                    Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(14.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surface
-                        )
+                        shape = RoundedCornerShape(18.dp),
+                        color = Color.White
                     ) {
-                        Text(
-                            text = "No matching experiences found. Try another filter or keyword.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = LocalLensGray,
-                            modifier = Modifier.padding(16.dp)
+                        Column(
+                            modifier = Modifier.padding(28.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Search,
+                                contentDescription = null,
+                                tint = MutedText,
+                                modifier = Modifier.size(40.dp)
+                            )
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Text(
+                                text = "No experiences found",
+                                fontWeight = FontWeight.Bold,
+                                color = DarkText
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = "Try another keyword or category.",
+                                fontSize = 13.sp,
+                                color = MutedText
+                            )
+                            TextButton(onClick = onResetFilters) {
+                                Text(
+                                    text = "Clear filters",
+                                    color = PrimaryGreen
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            items(
+                items = filteredExperiences,
+                key = { it.id }
+            ) { place ->
+                ExplorePlaceCard(
+                    place = place,
+                    isSaved = place.id in uiState.bookmarkedIds,
+                    onSaveClick = { onToggleBookmark(place) },
+                    onDetailsClick = { onNavigateToExperienceDetails(place.id) }
+                )
+            }
+
+            item {
+                Spacer(modifier = Modifier.height(16.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun ExplorePlaceCard(
+    place: PlaceExperience,
+    isSaved: Boolean,
+    onSaveClick: () -> Unit,
+    onDetailsClick: () -> Unit
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onDetailsClick() },
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Column {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(180.dp)
+            ) {
+                Image(
+                    painter = painterResource(id = place.imageRes),
+                    contentDescription = place.title,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+
+                Surface(
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(12.dp),
+                    shape = RoundedCornerShape(10.dp),
+                    color = SelectedChipBg
+                ) {
+                    Text(
+                        text = place.categoryBadge,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = PrimaryGreen,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                    )
+                }
+
+                Surface(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(10.dp),
+                    shape = RoundedCornerShape(50),
+                    color = Color.White
+                ) {
+                    IconButton(
+                        onClick = onSaveClick,
+                        modifier = Modifier.size(44.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (isSaved) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
+                            contentDescription = if (isSaved) "Remove from favorites" else "Save to favorites",
+                            tint = PrimaryGreen
                         )
                     }
+                }
+            }
+
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = place.title,
+                        modifier = Modifier.weight(1f),
+                        fontSize = 19.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = DarkText
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Icon(
+                        imageVector = Icons.Filled.Star,
+                        contentDescription = null,
+                        tint = Color(0xFFC89B3C),
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Text(
+                        text = " ${place.rating}",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = PrimaryGreen
+                    )
+                }
+
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Outlined.LocationOn,
+                        contentDescription = null,
+                        tint = PrimaryGreen,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = place.locationText,
+                        fontSize = 13.sp,
+                        color = MutedText
+                    )
+                }
+
+                Text(
+                    text = place.storyDescription,
+                    fontSize = 13.sp,
+                    color = MutedText,
+                    lineHeight = 19.sp,
+                    maxLines = 3
+                )
+
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Outlined.Schedule,
+                        contentDescription = null,
+                        tint = PrimaryGreen,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = place.durationText,
+                        fontSize = 12.sp,
+                        color = DarkText
+                    )
+                }
+
+                HorizontalDivider(color = LightPillBg)
+
+                Button(
+                    onClick = onDetailsClick,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 46.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen)
+                ) {
+                    Text(
+                        text = "View details",
+                        color = Color.White,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Icon(
+                        imageVector = Icons.Default.ChevronRight,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(18.dp)
+                    )
                 }
             }
         }
@@ -467,62 +584,50 @@ private fun ExploreBottomNavBar(
     onExploreClick: () -> Unit,
     onMapClick: () -> Unit,
     onCommunityClick: () -> Unit,
-    onProfileClick: () -> Unit,
+    onProfileClick: () -> Unit
 ) {
     val itemColors = NavigationBarItemDefaults.colors(
-        selectedIconColor = LocalLensGreen,
-        selectedTextColor = LocalLensGreen,
-        indicatorColor = LocalLensLightGreen,
-        unselectedIconColor = LocalLensGray,
-        unselectedTextColor = LocalLensGray
+        selectedIconColor = PrimaryGreen,
+        selectedTextColor = PrimaryGreen,
+        indicatorColor = SelectedChipBg,
+        unselectedIconColor = MutedText,
+        unselectedTextColor = MutedText
     )
 
-    NavigationBar(
-        containerColor = MaterialTheme.colorScheme.surface
-    ) {
+    NavigationBar(containerColor = Color.White) {
         NavigationBarItem(
             selected = selectedTab == "home",
             onClick = onHomeClick,
             icon = { Icon(Icons.Filled.Home, contentDescription = "Home") },
-            label = { Text("Home", style = MaterialTheme.typography.labelSmall) },
+            label = { Text("Home", fontSize = 11.sp) },
             colors = itemColors
         )
         NavigationBarItem(
             selected = selectedTab == "explore",
             onClick = onExploreClick,
             icon = { Icon(Icons.Filled.Explore, contentDescription = "Explore") },
-            label = { Text("Explore", style = MaterialTheme.typography.labelSmall) },
+            label = { Text("Explore", fontSize = 11.sp) },
             colors = itemColors
         )
         NavigationBarItem(
             selected = selectedTab == "map",
             onClick = onMapClick,
             icon = { Icon(Icons.Filled.Map, contentDescription = "Map") },
-            label = { Text("Map", style = MaterialTheme.typography.labelSmall) },
+            label = { Text("Map", fontSize = 11.sp) },
             colors = itemColors
         )
         NavigationBarItem(
             selected = selectedTab == "community",
             onClick = onCommunityClick,
-            icon = {
-                Icon(
-                    Icons.Filled.Groups,
-                    contentDescription = "Community"
-                )
-            },
-            label = {
-                Text(
-                    "Community",
-                    style = MaterialTheme.typography.labelSmall
-                )
-            },
+            icon = { Icon(Icons.Filled.Groups, contentDescription = "Community") },
+            label = { Text("Community", fontSize = 11.sp) },
             colors = itemColors
         )
         NavigationBarItem(
             selected = selectedTab == "profile",
             onClick = onProfileClick,
             icon = { Icon(Icons.Filled.Person, contentDescription = "Profile") },
-            label = { Text("Profile", style = MaterialTheme.typography.labelSmall) },
+            label = { Text("Profile", fontSize = 11.sp) },
             colors = itemColors
         )
     }
@@ -532,6 +637,8 @@ private fun ExploreBottomNavBar(
 @Composable
 private fun ExploreScreenPreview() {
     ProjectmobileappTheme {
-        ExploreScreen()
+        ExploreScreenContent(
+            uiState = ExploreUiState(places = RiyadhDemoData.places)
+        )
     }
 }

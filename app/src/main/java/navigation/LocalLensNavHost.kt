@@ -26,7 +26,15 @@ import ui.screens.TravelJournalScreen
 import ui.screens.TripDetailsScreen
 import ui.screens.ExperienceDetailScreen
 import ui.screens.BuildMyDayRoute
-
+import ui.screens.ManageExperiencesScreen
+import ui.screens.MyReviewsPhotosScreen
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateListOf
+import ui.screens.UserExperienceReview
+import ui.screens.ProfileRoute
+import ui.screens.TravelJournalRoute
+import ui.screens.TripDetailsRoute
+import ui.screens.MyTripsScreen
 object LocalLensRoutes {
     const val Splash = "splash"
     const val Onboarding = "onboarding"
@@ -43,7 +51,8 @@ object LocalLensRoutes {
     const val TripDetails = "tripDetails"
     const val ExperienceDetail = "experienceDetail/{placeId}"
     const val BuildMyDay = "buildMyDay"
-
+    const val ManageExperiences = "manageExperiences"
+    const val MyReviewsPhotos = "myReviewsPhotos"
     fun experienceDetail(placeId: String): String {
         return "experienceDetail/${Uri.encode(placeId)}"
     }
@@ -58,6 +67,9 @@ object LocalLensRoutes {
 fun LocalLensNavHost() {
     val navController = rememberNavController()
     val context = LocalContext.current
+    val userReviews = remember {
+        mutableStateListOf<UserExperienceReview>()
+    }
 
     fun navigateToHome() {
         navController.navigate(LocalLensRoutes.Home) {
@@ -200,6 +212,14 @@ fun LocalLensNavHost() {
 // Explore Screen
         composable(LocalLensRoutes.Explore) {
             ExploreScreen(
+                onNavigateToProfile = {
+                    navController.navigate(LocalLensRoutes.Profile) {
+                        launchSingleTop = true
+                    }
+                },
+                onBackClick = {
+                    navController.popBackStack()
+                },
                 onNavigateToHome = {
                     navController.navigate(LocalLensRoutes.Home) {
                         popUpTo(LocalLensRoutes.Home) {
@@ -284,6 +304,9 @@ fun LocalLensNavHost() {
 
             ExperienceDetailScreen(
                 placeId = placeId,
+                onReviewSubmit = { review ->
+                    userReviews.add(0, review)
+                },
                 onBackClick = {
                     navController.popBackStack()
                 }
@@ -291,7 +314,7 @@ fun LocalLensNavHost() {
         }
         // Profile Screen
         composable(LocalLensRoutes.Profile) {
-            ProfileScreen(
+            ProfileRoute(
                 onNavigateToHome = {
                     navController.navigate(LocalLensRoutes.Home) {
                         popUpTo(LocalLensRoutes.Home) {
@@ -328,17 +351,15 @@ fun LocalLensNavHost() {
                     navController.navigate(LocalLensRoutes.SavedPlaces)
                 },
                 onMyTripsClick = {
-                    navController.navigate(LocalLensRoutes.TripDetails)
+                    navController.navigate("my_trips")
                 },
                 onJournalClick = {
                     navController.navigate(LocalLensRoutes.TravelJournal)
                 },
                 onReviewsClick = {
-                    Toast.makeText(
-                        context,
-                        "My reviews & photos will be available later",
-                        Toast.LENGTH_SHORT
-                    ).show()
+                    navController.navigate(LocalLensRoutes.MyReviewsPhotos) {
+                        launchSingleTop = true
+                    }
                 },
                 onAccountClick = {
                     Toast.makeText(
@@ -362,17 +383,35 @@ fun LocalLensNavHost() {
                     ).show()
                 },
                 onManageExperiencesClick = {
-                    Toast.makeText(
-                        context,
-                        "Manage experiences will be available later",
-                        Toast.LENGTH_SHORT
-                    ).show()
+                    navController.navigate(LocalLensRoutes.ManageExperiences) {
+                        launchSingleTop = true
+                    }
+                }
+            )
+        }
+        composable(LocalLensRoutes.ManageExperiences) {
+            ManageExperiencesScreen(
+                onBackClick = {
+                    navController.popBackStack()
+                }
+            )
+        }
+        composable(LocalLensRoutes.MyReviewsPhotos) {
+            MyReviewsPhotosScreen(
+                reviews = userReviews,
+                onBackClick = {
+                    navController.popBackStack()
+                },
+                onExploreClick = {
+                    navController.navigate(LocalLensRoutes.Explore) {
+                        launchSingleTop = true
+                    }
                 }
             )
         }
         // Travel Journal Screen
         composable(LocalLensRoutes.TravelJournal) {
-            TravelJournalScreen(
+            TravelJournalRoute(
                 onBackClick = {
                     navController.popBackStack()
                 },
@@ -399,9 +438,30 @@ fun LocalLensNavHost() {
                 }
             )
         }
+        //  TripDetails
+        composable("my_trips") {
+            MyTripsScreen(
+                onBackClick = { navController.popBackStack() },
+                onTripClick = { tripId ->
+                    navController.navigate("${LocalLensRoutes.TripDetails}?tripId=$tripId")
+                }
+            )
+        }
         // Trip Details Screen
-        composable(LocalLensRoutes.TripDetails) {
-            TripDetailsScreen(
+        composable(
+            route = "${LocalLensRoutes.TripDetails}?tripId={tripId}",
+            arguments = listOf(
+                navArgument("tripId") {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                }
+            )
+        ) { backStackEntry ->
+            val tripId = backStackEntry.arguments?.getString("tripId")
+            TripDetailsRoute(
+                tripId = tripId,
+
                 onBackClick = {
                     navController.popBackStack()
                 },
@@ -434,6 +494,9 @@ fun LocalLensNavHost() {
         // Saved Places Screen
         composable(LocalLensRoutes.SavedPlaces) {
             SavedPlacesScreen(
+                onBackClick = {
+                    navController.popBackStack()
+                },
                 onNavigateToHome = {
                     navController.navigate(LocalLensRoutes.Home) {
                         popUpTo(LocalLensRoutes.Home) {
@@ -490,7 +553,9 @@ fun LocalLensNavHost() {
                 },
 
                 onTripClick = { tripId ->
-                    navController.navigate(LocalLensRoutes.TripDetails)
+                    navController.navigate(
+                        "${LocalLensRoutes.TripDetails}?tripId=${Uri.encode(tripId.toString())}"
+                    )
                 }
             )
         }
@@ -514,7 +579,9 @@ fun LocalLensNavHost() {
                     navController.popBackStack()
                 },
                 onTripClick = { tripId ->
-                    navController.navigate(LocalLensRoutes.TripDetails)
+                    navController.navigate(
+                        "${LocalLensRoutes.TripDetails}?tripId=${Uri.encode(tripId.toString())}"
+                    )
                 }
             )
         }

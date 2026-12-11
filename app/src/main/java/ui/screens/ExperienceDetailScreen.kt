@@ -1,56 +1,156 @@
+
 package ui.screens
 
+import android.content.Intent
+import android.content.ActivityNotFoundException
+import android.net.Uri
+import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import java.util.UUID
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ExperienceDetailScreen(
     placeId: String,
-    onBackClick: () -> Unit
+    onBackClick: () -> Unit,
+    onReviewSubmit: (UserExperienceReview) -> Unit = {},
+    experienceItem: PlaceExperience? = null
 ) {
-    val place = remember(placeId) {
-        RiyadhDemoData.places.find { it.id == placeId } ?: RiyadhDemoData.places.first()
+
+    val context = LocalContext.current
+
+    val place = remember(placeId, experienceItem) {
+        if (experienceItem != null) return@remember experienceItem
+
+        val normalizedId = when (placeId) {
+            "qaisariyah_exp" -> "qaisariyah"
+            "diriyah_turaif_exp" -> "diriyah_turaif"
+            else -> placeId
+        }
+
+        (RiyadhDemoData.places + AdditionalExperienceData.places)
+            .find { it.id == normalizedId }
     }
-    var isSaved by remember { mutableStateOf(true) }
-    var checkedIn by remember { mutableStateOf(false) }
+
+    if (place == null) {
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(ScreenBg)
+                .padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+
+            Text(
+                text = "Experience not found",
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Button(
+                onClick = onBackClick,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = PrimaryGreen
+                )
+            ) {
+                Text("Go back")
+            }
+        }
+
+        return
+    }
+
+    var isSaved by rememberSaveable(placeId) {
+        mutableStateOf(false)
+    }
+
+    var checkedIn by rememberSaveable(placeId) {
+        mutableStateOf(false)
+    }
+
+    var showReviewDialog by rememberSaveable(placeId) {
+        mutableStateOf(false)
+    }
+
+    var reviewRating by rememberSaveable(placeId) {
+        mutableStateOf(0)
+    }
+
+    var reviewComment by rememberSaveable(placeId) {
+        mutableStateOf("")
+    }
+
+    var reviewPhotoUri by rememberSaveable(placeId) {
+        mutableStateOf<String?>(null)
+    }
+
+    val photoPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) {
+            reviewPhotoUri = uri.toString()
+        }
+    }
 
     Scaffold(
+
         containerColor = ScreenBg,
+
         topBar = {
+
             TopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = ScreenBg),
+
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = ScreenBg
+                ),
+
                 navigationIcon = {
+
                     IconButton(onClick = onBackClick) {
+
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            imageVector =
+                                Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Back",
                             tint = PrimaryGreen
                         )
                     }
                 },
+
                 title = {
+
                     Text(
                         text = "Experience",
                         fontSize = 18.sp,
@@ -58,255 +158,563 @@ fun ExperienceDetailScreen(
                         color = DarkText
                     )
                 },
+
                 actions = {
-                    IconButton(onClick = { isSaved = !isSaved }) {
+
+                    IconButton(
+                        onClick = {
+                            isSaved = !isSaved
+                        }
+                    ) {
+
                         Icon(
-                            imageVector = if (isSaved) Icons.Default.BookmarkAdded else Icons.Outlined.BookmarkBorder,
-                            contentDescription = "Save",
-                            tint = if (isSaved) PrimaryGreen else MutedText
+                            imageVector =
+                                if (isSaved)
+                                    Icons.Default.BookmarkAdded
+                                else
+                                    Icons.Outlined.BookmarkBorder,
+
+                            contentDescription =
+                                if (isSaved)
+                                    "Remove from favorites"
+                                else
+                                    "Save to favorites",
+
+                            tint = PrimaryGreen
                         )
                     }
                 }
             )
         }
+
     ) { paddingValues ->
-        Column(
+
+        LazyColumn(
+
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
+                .padding(paddingValues),
+
+            contentPadding = PaddingValues(
+                horizontal = 16.dp,
+                vertical = 12.dp
+            ),
+
+            verticalArrangement =
+                Arrangement.spacedBy(16.dp)
+
         ) {
-            Image(
-                painter = painterResource(id = place.imageRes),
-                contentDescription = place.title,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(210.dp)
-                    .clip(RoundedCornerShape(18.dp))
-            )
 
-            Spacer(modifier = Modifier.height(14.dp))
+            item {
 
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(LightPillBg)
-                    .padding(horizontal = 12.dp, vertical = 5.dp)
-            ) {
-                Text(
-                    text = place.categoryBadge,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = Color(0xFF5A5246)
+                Image(
+                    painter = painterResource(
+                        id = place.imageRes
+                    ),
+                    contentDescription = place.title,
+                    contentScale = ContentScale.Crop,
+
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(220.dp)
+                        .clip(RoundedCornerShape(20.dp))
                 )
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
+            item {
 
-            Text(
-                text = place.title,
-                fontSize = 24.sp,
-                fontWeight = FontWeight.Bold,
-                color = DarkText
-            )
+                Column(
+                    verticalArrangement =
+                        Arrangement.spacedBy(8.dp)
+                ) {
 
-            Spacer(modifier = Modifier.height(6.dp))
-
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.StarOutline, contentDescription = null, tint = Color(0xFFC89B3C), modifier = Modifier.size(16.dp))
-                Spacer(modifier = Modifier.width(6.dp))
-                Text("${place.rating} · ${place.reviewCount} reviews", fontSize = 13.sp, color = DarkText)
-            }
-
-            Spacer(modifier = Modifier.height(4.dp))
-
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.LocationOn, contentDescription = null, tint = PrimaryGreen, modifier = Modifier.size(16.dp))
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(place.locationText, fontSize = 12.sp, color = MutedText)
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = Color.White,
-                shadowElevation = 1.dp,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(LightPillBg)
+                            .padding(
+                                horizontal = 12.dp,
+                                vertical = 6.dp
+                            )
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Outlined.Schedule, contentDescription = null, tint = PrimaryGreen, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(place.durationText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = DarkText)
-                        }
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(20.dp))
-                                .background(LightPillBg)
-                                .padding(horizontal = 12.dp, vertical = 5.dp)
-                        ) {
-                            Text(place.entryType, fontSize = 12.sp, fontWeight = FontWeight.Medium, color = Color(0xFF5A5246))
-                        }
+
+                        Text(
+                            text = place.categoryBadge,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = PrimaryGreen
+                        )
                     }
 
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Text(place.hoursText, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = DarkText)
-                    Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = "Illustrative only. Confirm opening times and entry details before visiting.",
-                        fontSize = 11.sp,
-                        color = MutedText,
-                        lineHeight = 15.sp
+                        text = place.title,
+                        fontSize = 26.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = DarkText
+                    )
+
+                    Row(
+                        verticalAlignment =
+                            Alignment.CenterVertically
+                    ) {
+
+                        Icon(
+                            imageVector = Icons.Filled.Star,
+                            contentDescription = null,
+                            tint = Color(0xFFC89B3C),
+                            modifier = Modifier.size(18.dp)
+                        )
+
+                        Spacer(
+                            modifier = Modifier.width(6.dp)
+                        )
+
+                        Text(
+                            text =
+                                "${place.rating} · ${place.reviewCount} reviews",
+                            fontSize = 13.sp,
+                            color = MutedText
+                        )
+                    }
+
+                    Row(
+                        verticalAlignment =
+                            Alignment.CenterVertically
+                    ) {
+
+                        Icon(
+                            imageVector =
+                                Icons.Outlined.LocationOn,
+                            contentDescription = null,
+                            tint = PrimaryGreen,
+                            modifier = Modifier.size(18.dp)
+                        )
+
+                        Spacer(
+                            modifier = Modifier.width(6.dp)
+                        )
+
+                        Text(
+                            text = place.locationText,
+                            fontSize = 13.sp,
+                            color = MutedText
+                        )
+                    }
+                }
+            }
+
+            item {
+
+                Button(
+
+                    onClick = {
+
+                        val query = Uri.encode(
+                            "${place.title}, ${place.locationText}"
+                        )
+
+                        val uri = Uri.parse(
+                            "https://www.google.com/maps/search/?api=1&query=$query"
+                        )
+
+                        try {
+
+                            context.startActivity(
+                                Intent(
+                                    Intent.ACTION_VIEW,
+                                    uri
+                                )
+                            )
+
+                        } catch (
+                            e: ActivityNotFoundException
+                        ) {
+
+                            Toast.makeText(
+                                context,
+                                "Unable to open map",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                    },
+
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp),
+
+                    shape = RoundedCornerShape(14.dp),
+
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = PrimaryGreen
+                    )
+
+                ) {
+
+                    Icon(
+                        imageVector = Icons.Outlined.LocationOn,
+                        contentDescription = null,
+                        tint = Color.White
+                    )
+
+                    Spacer(
+                        modifier = Modifier.width(8.dp)
+                    )
+
+                    Text(
+                        text = "Open map",
+                        color = Color.White,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Icon(
+                        imageVector = Icons.Default.OpenInNew,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(14.dp)
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(20.dp))
+            item {
 
-            Text(place.storyTitle, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = DarkText)
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(place.storyDescription, fontSize = 13.sp, color = MutedText, lineHeight = 19.sp)
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(18.dp),
+                    color = Color.White,
+                    shadowElevation = 1.dp
+                ) {
 
-            Spacer(modifier = Modifier.height(18.dp))
+                    Column(
+                        modifier = Modifier.padding(16.dp),
 
-            Text("What to expect", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = DarkText)
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(place.expectDescription, fontSize = 13.sp, color = MutedText, lineHeight = 19.sp)
+                        verticalArrangement =
+                            Arrangement.spacedBy(14.dp)
+                    ) {
 
-            Spacer(modifier = Modifier.height(14.dp))
+                        Text(
+                            text = "Visit information",
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = DarkText
+                        )
 
-            Row(
-                verticalAlignment = Alignment.Top,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(LightPillBg.copy(alpha = 0.7f))
-                    .padding(12.dp)
-            ) {
-                Icon(Icons.Outlined.WbSunny, contentDescription = null, tint = PrimaryGreen, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.width(10.dp))
-                Text(place.tipText, fontSize = 12.sp, color = Color(0xFF5A5246), lineHeight = 17.sp)
-            }
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text("Traveler notes", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = DarkText)
-                Text("Write review", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = PrimaryGreen)
-            }
-
-            Spacer(modifier = Modifier.height(10.dp))
-
-            val review = place.review
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = Color.White,
-                shadowElevation = 1.dp,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(14.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier
-                                .size(36.dp)
-                                .clip(CircleShape)
-                                .background(LightPillBg)
+                        Row(
+                            verticalAlignment =
+                                Alignment.CenterVertically
                         ) {
-                            Text(review.initials, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = PrimaryGreen)
+
+                            Icon(
+                                imageVector =
+                                    Icons.Outlined.Schedule,
+                                contentDescription = null,
+                                tint = PrimaryGreen
+                            )
+
+                            Spacer(
+                                modifier = Modifier.width(12.dp)
+                            )
+
+                            Column {
+
+                                Text(
+                                    text = "Opening hours",
+                                    fontSize = 12.sp,
+                                    color = MutedText
+                                )
+
+                                Text(
+                                    text = place.hoursText.ifBlank {
+                                        "Opening hours not available"
+                                    },
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = DarkText
+                                )
+                            }
                         }
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Column {
-                            Text(review.authorName, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = DarkText)
-                            Text("${review.rating} ★ · ${review.date}", fontSize = 11.sp, color = MutedText)
+
+                        HorizontalDivider(
+                            color = LightPillBg
+                        )
+
+                        Row(
+                            verticalAlignment =
+                                Alignment.CenterVertically
+                        ) {
+
+                            Icon(
+                                imageVector =
+                                    Icons.Outlined.Schedule,
+                                contentDescription = null,
+                                tint = PrimaryGreen
+                            )
+
+                            Spacer(
+                                modifier = Modifier.width(12.dp)
+                            )
+
+                            Column {
+
+                                Text(
+                                    text = "Recommended duration",
+                                    fontSize = 12.sp,
+                                    color = MutedText
+                                )
+
+                                Text(
+                                    text = place.durationText,
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = DarkText
+                                )
+                            }
+                        }
+
+                        HorizontalDivider(
+                            color = LightPillBg
+                        )
+
+                        Row(
+                            verticalAlignment =
+                                Alignment.CenterVertically
+                        ) {
+
+                            Icon(
+                                imageVector =
+                                    Icons.Outlined.ConfirmationNumber,
+                                contentDescription = null,
+                                tint = PrimaryGreen
+                            )
+
+                            Spacer(
+                                modifier = Modifier.width(12.dp)
+                            )
+
+                            Column {
+
+                                Text(
+                                    text = "Entry",
+                                    fontSize = 12.sp,
+                                    color = MutedText
+                                )
+
+                                Text(
+                                    text = place.entryType,
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = DarkText
+                                )
+                            }
+                        }
+
+                        Text(
+                            text = "Please confirm opening hours and entry details before visiting.",
+                            fontSize = 11.sp,
+                            color = MutedText
+                        )
+                    }
+                }
+            }
+
+            item {
+
+                Column(
+                    verticalArrangement =
+                        Arrangement.spacedBy(8.dp)
+                ) {
+
+                    Text(
+                        text = place.storyTitle,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = DarkText
+                    )
+
+                    Text(
+                        text = place.storyDescription,
+                        fontSize = 14.sp,
+                        color = MutedText,
+                        lineHeight = 21.sp
+                    )
+                }
+            }
+
+            item {
+
+                Column(
+                    verticalArrangement =
+                        Arrangement.spacedBy(8.dp)
+                ) {
+
+                    Text(
+                        text = "What to expect",
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = DarkText
+                    )
+
+                    Text(
+                        text = place.expectDescription,
+                        fontSize = 14.sp,
+                        lineHeight = 21.sp,
+                        color = MutedText
+                    )
+                }
+            }
+
+            item {
+
+                Surface(
+                    color = SelectedChipBg,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+
+                    Row(
+                        modifier = Modifier.padding(14.dp),
+
+                        verticalAlignment =
+                            Alignment.Top
+                    ) {
+
+                        Icon(
+                            imageVector =
+                                Icons.Outlined.WbSunny,
+                            contentDescription = null,
+                            tint = PrimaryGreen
+                        )
+
+                        Spacer(
+                            modifier = Modifier.width(10.dp)
+                        )
+
+                        Column(
+                            verticalArrangement =
+                                Arrangement.spacedBy(4.dp)
+                        ) {
+
+                            Text(
+                                text = "Local tip",
+                                fontWeight = FontWeight.Bold,
+                                color = PrimaryGreen
+                            )
+
+                            Text(
+                                text = place.tipText,
+                                color = DarkText,
+                                fontSize = 13.sp,
+                                lineHeight = 19.sp
+                            )
                         }
                     }
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(review.comment, fontSize = 13.sp, color = DarkText, lineHeight = 18.sp)
                 }
             }
 
-            Spacer(modifier = Modifier.height(18.dp))
 
-            OutlinedButton(
-                onClick = { isSaved = !isSaved },
-                border = BorderStroke(1.dp, PrimaryGreen),
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(46.dp)
-            ) {
-                Icon(
-                    imageVector = if (isSaved) Icons.Default.BookmarkAdded else Icons.Outlined.BookmarkBorder,
-                    contentDescription = null,
-                    tint = PrimaryGreen,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = if (isSaved) place.savedPlanName else "Save to Riyadh weekend",
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 14.sp,
-                    color = PrimaryGreen
-                )
-            }
 
-            Spacer(modifier = Modifier.height(10.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Button(
-                    onClick = { },
-                    colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen),
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(46.dp)
-                ) {
-                    Icon(Icons.Outlined.NearMe, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Directions", fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = Color.White)
-                }
+            item {
 
                 OutlinedButton(
-                    onClick = { checkedIn = !checkedIn },
-                    border = BorderStroke(1.dp, PrimaryGreen),
-                    shape = RoundedCornerShape(12.dp),
+
+                    onClick = {
+                        isSaved = !isSaved
+                    },
+
                     modifier = Modifier
-                        .weight(1f)
-                        .height(46.dp)
-                ) {
-                    Icon(
-                        imageVector = if (checkedIn) Icons.Default.CheckCircle else Icons.Outlined.LocationOn,
-                        contentDescription = null,
-                        tint = PrimaryGreen,
-                        modifier = Modifier.size(18.dp)
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp),
+
+                    shape = RoundedCornerShape(14.dp),
+
+                    border = BorderStroke(
+                        1.dp,
+                        PrimaryGreen
                     )
-                    Spacer(modifier = Modifier.width(6.dp))
+
+                ) {
+
+                    Icon(
+                        imageVector =
+                            if (isSaved)
+                                Icons.Default.BookmarkAdded
+                            else
+                                Icons.Outlined.BookmarkBorder,
+
+                        contentDescription = null,
+                        tint = PrimaryGreen
+                    )
+
+                    Spacer(
+                        modifier = Modifier.width(8.dp)
+                    )
+
                     Text(
-                        text = if (checkedIn) "Checked in" else "Check in",
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 14.sp,
-                        color = PrimaryGreen
+                        text =
+                            if (isSaved)
+                                "Saved to favorites"
+                            else
+                                "Save to favorites",
+
+                        color = PrimaryGreen,
+                        fontWeight = FontWeight.SemiBold
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            item {
+
+                OutlinedButton(
+
+                    onClick = {
+                        checkedIn = !checkedIn
+                    },
+
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp),
+
+                    shape = RoundedCornerShape(14.dp),
+
+                    border = BorderStroke(
+                        1.dp,
+                        PrimaryGreen
+                    )
+
+                ) {
+
+                    Icon(
+                        imageVector =
+                            if (checkedIn)
+                                Icons.Default.CheckCircle
+                            else
+                                Icons.Outlined.LocationOn,
+
+                        contentDescription = null,
+                        tint = PrimaryGreen
+                    )
+
+                    Spacer(
+                        modifier = Modifier.width(8.dp)
+                    )
+
+                    Text(
+                        text =
+                            if (checkedIn)
+                                "Checked in"
+                            else
+                                "Check in",
+
+                        color = PrimaryGreen,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+
+            item {
+                Spacer(
+                    modifier = Modifier.height(20.dp)
+                )
+            }
         }
     }
 }

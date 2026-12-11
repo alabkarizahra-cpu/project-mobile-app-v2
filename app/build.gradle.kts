@@ -1,3 +1,4 @@
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -64,13 +65,14 @@ dependencies {
         "androidx.lifecycle:lifecycle-viewmodel-compose:2.10.0"
     )
 
-    // Firebase
+    // Firebase Authentication
     implementation(
         platform("com.google.firebase:firebase-bom:34.6.0")
     )
-    implementation("com.google.firebase:firebase-auth")
+    implementation(
+        "com.google.firebase:firebase-auth"
+            )
     implementation("com.google.firebase:firebase-firestore")
-
     // Libraries from master
     implementation("io.coil-kt:coil-compose:2.7.0")
     implementation(libs.androidx.navigation.compose)
@@ -102,6 +104,7 @@ dependencies {
     implementation(
         "androidx.room:room-runtime:$roomVersion"
     )
+
     ksp(
         "androidx.room:room-compiler:$roomVersion"
     )
