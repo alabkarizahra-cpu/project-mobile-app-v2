@@ -14,7 +14,7 @@ data class BuildMyDayUiState(
     val itinerary: GeneratedItinerary? = null,
     val isSaving: Boolean = false,
     val savedItineraryId: String? = null,
-    val message: String? = null
+    val message: Int? = null
 ) {
     val startMinutes: Int
         get() = startHour * 60 + startMinute

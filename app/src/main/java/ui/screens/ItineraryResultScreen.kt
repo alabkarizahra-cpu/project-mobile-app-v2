@@ -67,6 +67,10 @@ fun ItineraryResultScreen(
     generation: Int = 0,
     onTabChanged: (Int) -> Unit = {},
     onRegenerate: () -> Unit = {},
+    readOnly: Boolean = false,
+    isSaving: Boolean = false,
+    saveMessage: Int? = null,
+    onMessageDismissed: () -> Unit = {},
     itinerary: GeneratedItinerary = ItineraryPlanner.generate(
         interests = interests,
         durationHours = durationHours,
@@ -77,6 +81,13 @@ fun ItineraryResultScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
+
+    androidx.compose.runtime.LaunchedEffect(saveMessage) {
+        saveMessage?.let {
+            snackbar.showSnackbar(context.getString(it))
+            onMessageDismissed()
+        }
+    }
 
     fun showMessage(messageId: Int) {
         val message = context.getString(messageId)
@@ -159,15 +170,18 @@ fun ItineraryResultScreen(
                         )
                     }
 
-                    val editLabel = stringResource(R.string.itinerary_edit)
-                    IconButton(
-                        onClick = { editPlan() },
-                        modifier = Modifier
-                            .size(48.dp)
-                            .semantics { contentDescription = editLabel }
-                    ) {
-                        ResultIcon("edit", Modifier.size(23.dp), ResultMuted)
+                    if (!readOnly) {
+                        val editLabel = stringResource(R.string.itinerary_edit)
+                        IconButton(
+                            onClick = { editPlan() },
+                            modifier = Modifier
+                                .size(48.dp)
+                                .semantics { contentDescription = editLabel }
+                        ) {
+                            ResultIcon("edit", Modifier.size(23.dp), ResultMuted)
+                        }
                     }
+
                 }
 
                 Spacer(Modifier.height(28.dp))
@@ -412,29 +426,31 @@ fun ItineraryResultScreen(
 
                 Spacer(Modifier.height(20.dp))
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    ResultAction(
-                        title = stringResource(R.string.itinerary_edit),
-                        icon = "edit",
-                        modifier = Modifier.weight(1f),
-                        onClick = { editPlan() }
-                    )
-                    ResultAction(
-                        title = stringResource(R.string.itinerary_regenerate),
-                        icon = "refresh",
-                        modifier = Modifier.weight(1f),
-                        onClick = {
-                            if (candidates.size > 1) {
-                                onRegenerate()
-                                showMessage(R.string.itinerary_updated)
-                            } else {
-                                showMessage(R.string.itinerary_more_interests)
+                if (!readOnly) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        ResultAction(
+                            title = stringResource(R.string.itinerary_edit),
+                            icon = "edit",
+                            modifier = Modifier.weight(1f),
+                            onClick = { editPlan() }
+                        )
+                        ResultAction(
+                            title = stringResource(R.string.itinerary_regenerate),
+                            icon = "refresh",
+                            modifier = Modifier.weight(1f),
+                            onClick = {
+                                if (candidates.size > 1) {
+                                    onRegenerate()
+                                    showMessage(R.string.itinerary_updated)
+                                } else {
+                                    showMessage(R.string.itinerary_more_interests)
+                                }
                             }
-                        }
-                    )
+                        )
+                    }
                 }
 
                 Spacer(Modifier.height(20.dp))
@@ -465,15 +481,18 @@ fun ItineraryResultScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    ResultAction(
-                        title = stringResource(R.string.itinerary_save),
-                        icon = "save",
-                        modifier = Modifier.weight(1f),
-                        onClick = {
-                            if (onSaveDay != null) onSaveDay()
-                            else showMessage(R.string.itinerary_save_unavailable)
-                        }
-                    )
+                    if (!readOnly) {
+                        ResultAction(
+                            title = stringResource(R.string.itinerary_save),
+                            icon = "save",
+                            modifier = Modifier.weight(1f),
+                            onClick = {
+                                if (isSaving) return@ResultAction
+                                if (onSaveDay != null) onSaveDay()
+                                else showMessage(R.string.itinerary_save_unavailable)
+                            }
+                        )
+                    }
                     ResultAction(
                         title = stringResource(R.string.itinerary_start),
                         icon = "send",
