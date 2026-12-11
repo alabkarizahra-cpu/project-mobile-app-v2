@@ -92,12 +92,137 @@ fun ExperienceDetailScreen(
         return
     }
 
-    var isSaved by rememberSaveable(placeId) {
+    val savedRepository = remember {
+        data.SavedPlacesRepository()
+    }
+
+    var isSaved by remember(place.id) {
         mutableStateOf(false)
     }
 
-    var checkedIn by rememberSaveable(placeId) {
+    var saveReady by remember(place.id) {
         mutableStateOf(false)
+    }
+
+    var savingFavorite by remember(place.id) {
+        mutableStateOf(false)
+    }
+
+    LaunchedEffect(place.id) {
+        savedRepository.getSavedPlaceIds()
+            .addOnSuccessListener { ids ->
+                isSaved = place.id in ids
+                saveReady = true
+            }
+            .addOnFailureListener {
+                Toast.makeText(
+                    context,
+                    "Unable to load favorites",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+    }
+
+    fun toggleFavorite() {
+        if (!saveReady || savingFavorite) return
+
+        savingFavorite = true
+        val wasSaved = isSaved
+
+        savedRepository.toggleSavedPlace(place, wasSaved)
+            .addOnSuccessListener {
+                isSaved = !wasSaved
+                savingFavorite = false
+            }
+            .addOnFailureListener {
+                savingFavorite = false
+                Toast.makeText(
+                    context,
+                    "Unable to update favorites",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+    }
+
+    val checkInUserId =
+        com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid
+
+    val checkInRef = remember(place.id, checkInUserId) {
+        checkInUserId?.let { uid ->
+            com.google.firebase.firestore.FirebaseFirestore.getInstance()
+                .collection("users")
+                .document(uid)
+                .collection("checkIns")
+                .document(place.id)
+        }
+    }
+
+    var checkedIn by remember(place.id, checkInUserId) {
+        mutableStateOf(false)
+    }
+
+    var checkInReady by remember(place.id, checkInUserId) {
+        mutableStateOf(false)
+    }
+
+    var checkInSaving by remember(place.id, checkInUserId) {
+        mutableStateOf(false)
+    }
+
+    LaunchedEffect(checkInRef) {
+        checkInRef?.get()
+            ?.addOnSuccessListener { document ->
+                checkedIn = document.exists()
+                checkInReady = true
+            }
+            ?.addOnFailureListener {
+                Toast.makeText(
+                    context,
+                    "Unable to load check-in",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+    }
+
+    fun toggleCheckIn() {
+        if (checkInRef == null) {
+            Toast.makeText(
+                context,
+                "Please sign in first",
+                Toast.LENGTH_SHORT
+            ).show()
+            return
+        }
+
+        if (!checkInReady || checkInSaving) return
+
+        checkInSaving = true
+        val wasCheckedIn = checkedIn
+
+        val task = if (wasCheckedIn) {
+            checkInRef.delete()
+        } else {
+            checkInRef.set(
+                mapOf(
+                    "placeId" to place.id,
+                    "placeTitle" to place.title,
+                    "visitedAt" to
+                        com.google.firebase.firestore.FieldValue.serverTimestamp()
+                )
+            )
+        }
+
+        task.addOnSuccessListener {
+            checkedIn = !wasCheckedIn
+            checkInSaving = false
+        }.addOnFailureListener {
+            checkInSaving = false
+            Toast.makeText(
+                context,
+                "Unable to update check-in",
+                Toast.LENGTH_SHORT
+            ).show()
+        }
     }
 
     var showReviewDialog by rememberSaveable(placeId) {
@@ -163,7 +288,7 @@ fun ExperienceDetailScreen(
 
                     IconButton(
                         onClick = {
-                            isSaved = !isSaved
+                            toggleFavorite()
                         }
                     ) {
 
@@ -617,7 +742,7 @@ fun ExperienceDetailScreen(
                 OutlinedButton(
 
                     onClick = {
-                        isSaved = !isSaved
+                        toggleFavorite()
                     },
 
                     modifier = Modifier
@@ -666,7 +791,7 @@ fun ExperienceDetailScreen(
                 OutlinedButton(
 
                     onClick = {
-                        checkedIn = !checkedIn
+                        toggleCheckIn()
                     },
 
                     modifier = Modifier
