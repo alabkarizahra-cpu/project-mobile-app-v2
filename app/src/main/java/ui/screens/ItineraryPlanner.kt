@@ -63,6 +63,54 @@ data class GeneratedItinerary(
 
 object ItineraryPlanner {
 
+    fun restore(saved: data.SavedItinerary): GeneratedItinerary {
+        require(saved.stops.isNotEmpty()) {
+            "Saved itinerary has no stops."
+        }
+
+        val stops = saved.stops.mapIndexed { index, stop ->
+            val expectedStart = saved.startMinutes +
+                index * (saved.visitMinutes + 15)
+
+            require(
+                stop.startMinutes == expectedStart &&
+                stop.endMinutes == expectedStart + saved.visitMinutes
+            ) {
+                "Invalid saved itinerary timing."
+            }
+
+            val place = resultCatalog.firstOrNull {
+                it.imageName == stop.placeKey
+            } ?: throw IllegalStateException(
+                "Saved place is unavailable."
+            )
+
+            place.copy(
+                category = stop.category,
+                mapsQuery = stop.mapsQuery
+            )
+        }
+
+        val visitsTotal = stops.size * saved.visitMinutes
+
+        return GeneratedItinerary(
+            candidates = resultCatalog.filter {
+                it.category in saved.interests
+            },
+            stops = stops,
+            safeHours = saved.durationHours,
+            totalMinutes = saved.totalMinutes,
+            travelMinutes = saved.travelMinutes,
+            visitMinutes = saved.visitMinutes,
+            visitsTotal = visitsTotal,
+            flexibleMinutes = saved.flexibleMinutes,
+            endMinutes = saved.endMinutes,
+            breakStart = saved.startMinutes +
+                visitsTotal + saved.travelMinutes
+        )
+    }
+
+
     fun generate(
         interests: List<String>,
         durationHours: Int,

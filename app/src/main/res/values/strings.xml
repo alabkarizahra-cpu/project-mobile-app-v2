@@ -102,4 +102,21 @@
     <string name="day_demo_notice">This sample plan is a demonstration, not a booking.</string>
     <string name="day_interest_required">Select at least one interest.</string>
     <string name="day_generate">Generate itinerary</string>
+
+    <!-- Saved itinerary resources -->
+    <string name="saved_day_success">Day saved successfully!</string>
+    <string name="saved_day_duplicate">This day is already saved.</string>
+    <string name="saved_day_failure">Could not save your day. Please try again.</string>
+    <string name="saved_day_select_interest">Select at least one interest.</string>
+    <string name="saved_itinerary_load_error">Could not load saved itinerary.</string>
+    <string name="saved_itineraries_load_error">Could not load saved itineraries.</string>
+    <string name="saved_itinerary_retry">Try again</string>
+    <string name="saved_itineraries_empty">No saved itineraries yet</string>
+    <string name="saved_itinerary_duration">%1$d hrs</string>
+    <string name="saved_itinerary_summary">%1$s • %2$s</string>
+    <plurals name="saved_itinerary_stop_count">
+        <item quantity="one">%d stop</item>
+        <item quantity="other">%d stops</item>
+    </plurals>
+
 </resources>

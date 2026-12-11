@@ -26,6 +26,7 @@ import ui.screens.TravelJournalScreen
 import ui.screens.TripDetailsScreen
 import ui.screens.ExperienceDetailScreen
 import ui.screens.BuildMyDayRoute
+import ui.screens.SavedItineraryRoute
 import ui.screens.ManageExperiencesScreen
 import ui.screens.MyReviewsPhotosScreen
 import androidx.compose.runtime.remember
@@ -51,6 +52,12 @@ object LocalLensRoutes {
     const val TripDetails = "tripDetails"
     const val ExperienceDetail = "experienceDetail/{placeId}"
     const val BuildMyDay = "buildMyDay"
+    const val SavedItinerary = "savedItinerary/{itineraryId}"
+
+    fun savedItinerary(itineraryId: String): String {
+        return "savedItinerary/${Uri.encode(itineraryId)}"
+    }
+
     const val ManageExperiences = "manageExperiences"
     const val MyReviewsPhotos = "myReviewsPhotos"
     fun experienceDetail(placeId: String): String {
@@ -201,6 +208,21 @@ fun LocalLensNavHost() {
             )
         }
         // Build My Day
+        composable(
+            route = LocalLensRoutes.SavedItinerary,
+            arguments = listOf(
+                navArgument("itineraryId") {
+                    type = NavType.StringType
+                }
+            )
+        ) {
+            SavedItineraryRoute(
+                onBack = {
+                    navController.popBackStack()
+                }
+            )
+        }
+
         composable(LocalLensRoutes.BuildMyDay) {
             BuildMyDayRoute(
                 onBack = {
@@ -534,6 +556,12 @@ fun LocalLensNavHost() {
                     navController.navigate(LocalLensRoutes.BuildMyDay) {
                         launchSingleTop = true
                     }
+                },
+
+                onNavigateToItineraryResult = { itineraryId ->
+                    navController.navigate(
+                        LocalLensRoutes.savedItinerary(itineraryId)
+                    )
                 },
 
                 onNavigateToExperienceDetails = { placeId ->

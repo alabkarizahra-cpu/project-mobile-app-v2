@@ -1,7 +1,10 @@
 package ui.screens
 
+import com.example.project_mobile_app.R
+
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
+import data.ItineraryRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -40,6 +43,47 @@ class BuildMyDayViewModel(
 
     val uiState = _uiState.asStateFlow()
 
+    private val itineraryRepository by lazy {
+        ItineraryRepository()
+    }
+
+    private fun saveDay() {
+        val state = _uiState.value
+
+        if (state.isSaving || state.itinerary == null) return
+
+        if (state.savedItineraryId != null) {
+            _uiState.update {
+                it.copy(message = R.string.saved_day_duplicate)
+            }
+            return
+        }
+
+        _uiState.update {
+            it.copy(isSaving = true, message = null)
+        }
+
+        itineraryRepository.saveItinerary(state)
+            .addOnSuccessListener { id ->
+                _uiState.update {
+                    it.copy(
+                        isSaving = false,
+                        savedItineraryId = id,
+                        message = R.string.saved_day_success
+                    )
+                }
+                saveState()
+            }
+            .addOnFailureListener {
+                _uiState.update {
+                    it.copy(
+                        isSaving = false,
+                        message = R.string.saved_day_failure
+                    )
+                }
+            }
+    }
+
     private fun generatePlan(
         state: BuildMyDayUiState,
         generation: Int = state.generation
@@ -52,6 +96,16 @@ class BuildMyDayViewModel(
         )
 
     fun onEvent(event: BuildMyDayEvent) {
+        if (event == BuildMyDayEvent.SaveDay) {
+            saveDay()
+            return
+        }
+
+        if (_uiState.value.isSaving &&
+            event != BuildMyDayEvent.MessageDismissed &&
+            event !is BuildMyDayEvent.TabChanged
+        ) return
+
         _uiState.update { state ->
             when (event) {
                 is BuildMyDayEvent.InterestToggled ->
@@ -107,7 +161,7 @@ class BuildMyDayViewModel(
                         )
                     } else {
                         state.copy(
-                            message = "Select at least one interest."
+                            message = R.string.saved_day_select_interest
                         )
                     }
 
@@ -130,10 +184,7 @@ class BuildMyDayViewModel(
                         message = null
                     )
 
-                BuildMyDayEvent.SaveDay ->
-                    state.copy(
-                        message = "Saving is not connected yet."
-                    )
+                BuildMyDayEvent.SaveDay -> state
 
                 BuildMyDayEvent.MessageDismissed ->
                     state.copy(message = null)

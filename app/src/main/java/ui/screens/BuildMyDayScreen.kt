@@ -92,6 +92,12 @@ private fun ItineraryResultRoute(viewModel: BuildMyDayViewModel) {
         selectedTab = state.selectedTab,
         generation = state.generation,
         itinerary = state.itinerary ?: return,
+        onSaveDay = { viewModel.onEvent(BuildMyDayEvent.SaveDay) },
+        isSaving = state.isSaving,
+        saveMessage = state.message,
+        onMessageDismissed = {
+            viewModel.onEvent(BuildMyDayEvent.MessageDismissed)
+        },
         onTabChanged = { viewModel.onEvent(BuildMyDayEvent.TabChanged(it)) },
         onRegenerate = { viewModel.onEvent(BuildMyDayEvent.Regenerate) },
         onBack = editPlan,
