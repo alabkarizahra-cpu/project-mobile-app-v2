@@ -49,7 +49,6 @@ class CommunityRepository {
 
     private val firestore = FirebaseFirestore.getInstance()
 
-    // Get all communities
     fun getCommunities(): Task<List<CommunityData>> {
         return firestore.collection("communities")
             .get()
@@ -67,7 +66,6 @@ class CommunityRepository {
             }
     }
 
-    // Get trips belonging to a community
     fun getCommunityTrips(
         communityId: String
     ): Task<List<CommunityTripData>> {
@@ -91,17 +89,14 @@ class CommunityRepository {
                         hostName = document.getString("hostName"),
                         durationLabel = document.getString("durationLabel"),
                         itinerary = (document.get("itinerary") as? List<*>)
-                            .orEmpty()
-                            .filterIsInstance<String>(),
+                            .orEmpty().filterIsInstance<String>(),
                         categories = (document.get("categories") as? List<*>)
-                            .orEmpty()
-                            .filterIsInstance<String>()
+                            .orEmpty().filterIsInstance<String>()
                     )
                 }
             }
     }
 
-    // Get current user's community membership document
     private fun joinedCommunityDocument(
         communityId: String
     ): DocumentReference? {
@@ -115,11 +110,7 @@ class CommunityRepository {
             .document(communityId)
     }
 
-    // Check if current user joined a community
-    fun hasJoinedCommunity(
-        communityId: String
-    ): Task<Boolean> {
-
+    fun hasJoinedCommunity(communityId: String): Task<Boolean> {
         val membership = joinedCommunityDocument(communityId)
             ?: return Tasks.forException(
                 IllegalStateException("Sign in first.")
@@ -130,9 +121,7 @@ class CommunityRepository {
         }
     }
 
-    // Join community and add user to communityMembers
     fun joinCommunity(communityId: String): Task<Unit> {
-
         val user = FirebaseAuth.getInstance().currentUser
             ?: return Tasks.forException(
                 IllegalStateException("Sign in first.")
@@ -156,9 +145,7 @@ class CommunityRepository {
 
         batch.set(
             membership,
-            mapOf(
-                "joinedAt" to FieldValue.serverTimestamp()
-            )
+            mapOf("joinedAt" to FieldValue.serverTimestamp())
         )
 
         batch.set(
@@ -174,9 +161,7 @@ class CommunityRepository {
         return batch.commit().continueWith { Unit }
     }
 
-    // Leave community and remove user from communityMembers
     fun leaveCommunity(communityId: String): Task<Void> {
-
         val userId = FirebaseAuth.getInstance().currentUser?.uid
             ?: return Tasks.forException(
                 IllegalStateException("Sign in first.")
@@ -191,14 +176,12 @@ class CommunityRepository {
             .document("${communityId}_$userId")
 
         val batch = firestore.batch()
-
         batch.delete(membership)
         batch.delete(member)
 
         return batch.commit()
     }
 
-    // Get community members
     fun getCommunityMembers(
         communityId: String
     ): Task<List<CommunityMemberData>> {
@@ -219,7 +202,6 @@ class CommunityRepository {
             }
     }
 
-    // Get community posts
     fun getCommunityPosts(
         communityId: String
     ): Task<List<CommunityPostData>> {
@@ -240,5 +222,72 @@ class CommunityRepository {
                     )
                 }
             }
+    }
+
+    // Add a new community post
+    fun addCommunityPost(
+        communityId: String,
+        content: String
+    ): Task<Void> {
+
+        val user = FirebaseAuth.getInstance().currentUser
+            ?: return Tasks.forException(
+                IllegalStateException("Sign in to create a post.")
+            )
+
+        val cleanContent = content.trim()
+
+        if (cleanContent.isBlank()) {
+            return Tasks.forException(
+                IllegalArgumentException("Post cannot be empty.")
+            )
+        }
+
+        val post = hashMapOf(
+            "communityId" to communityId,
+            "userId" to user.uid,
+            "authorName" to (
+                    user.displayName
+                        ?: user.email?.substringBefore("@")
+                        ?: "Member"
+                    ),
+            "content" to cleanContent,
+            "createdAt" to FieldValue.serverTimestamp()
+        )
+
+        return firestore.collection("communityPosts")
+            .document()
+            .set(post)
+    }
+
+    // Delete a community post (owner only)
+    fun deleteCommunityPost(postId: String): Task<Void> {
+
+        val userId = FirebaseAuth.getInstance().currentUser?.uid
+            ?: return Tasks.forException(
+                IllegalStateException("Sign in to delete a post.")
+            )
+
+        val postReference = firestore.collection("communityPosts")
+            .document(postId)
+
+        return postReference.get().continueWithTask { task ->
+
+            val post = task.result
+
+            if (!post.exists()) {
+                return@continueWithTask Tasks.forException<Void>(
+                    IllegalStateException("Post not found.")
+                )
+            }
+
+            if (post.getString("userId") != userId) {
+                return@continueWithTask Tasks.forException<Void>(
+                    SecurityException("You can only delete your own posts.")
+                )
+            }
+
+            postReference.delete()
+        }
     }
 }

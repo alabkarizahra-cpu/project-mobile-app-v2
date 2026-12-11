@@ -68,9 +68,15 @@ fun CommunityTripsScreen(
     var errorMessage by remember {
         mutableStateOf<String?>(null)
     }
+
     LaunchedEffect(Unit) {
+        isLoading = true
+        errorMessage = null
+
         repository.getCommunities()
             .addOnSuccessListener { result ->
+                android.util.Log.d("CommunityDebug", "Communities count: ${result.size}")
+                android.util.Log.d("CommunityDebug", "Communities: $result")
 
                 firebaseCommunities = result
 
@@ -81,18 +87,27 @@ fun CommunityTripsScreen(
                 Tasks.whenAllSuccess<List<CommunityTripData>>(tripTasks)
                     .addOnSuccessListener { tripLists ->
                         firebaseTrips = tripLists.flatten()
+
+                        android.util.Log.d(
+                            "CommunityDebug",
+                            "Trips count: ${firebaseTrips.size}"
+                        )
+
                         isLoading = false
                     }
                     .addOnFailureListener { error ->
+                        android.util.Log.e("CommunityDebug", "Trips error", error)
                         errorMessage = error.message
                         isLoading = false
                     }
             }
             .addOnFailureListener { error ->
+                android.util.Log.e("CommunityDebug", "Communities error", error)
                 errorMessage = error.message
                 isLoading = false
             }
     }
+
 
     // Temporary sample data
     // These records will be replaced by Firebase data.

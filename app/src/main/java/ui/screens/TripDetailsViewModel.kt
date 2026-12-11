@@ -1,5 +1,5 @@
-package ui.screens
 
+package ui.screens
 
 import androidx.lifecycle.ViewModel
 import data.TripRepository
@@ -19,11 +19,13 @@ data class TripDetailsUiState(
     val meetupTime: String? = null,
     val hostName: String? = null,
     val durationLabel: String? = null,
-    val categories: List<String> = emptyList(),
+    val categories: List<String> = emptyList()
 )
 
 class TripDetailsViewModel : ViewModel() {
+
     private val repository = TripRepository()
+
     private val _uiState = MutableStateFlow(TripDetailsUiState())
     val uiState = _uiState.asStateFlow()
 
@@ -41,12 +43,6 @@ class TripDetailsViewModel : ViewModel() {
             .addOnSuccessListener { trip ->
                 _uiState.value = TripDetailsUiState(
                     title = trip.title,
-                    dateLabel = trip.dateLabel
-                )
-            }
-            .addOnSuccessListener { trip ->
-                _uiState.value = TripDetailsUiState(
-                    title = trip.title,
                     dateLabel = trip.dateLabel,
                     itinerary = trip.itinerary,
                     meetupPlace = trip.meetupPlace,
@@ -58,7 +54,9 @@ class TripDetailsViewModel : ViewModel() {
 
                 repository.hasJoinedTrip(tripId)
                     .addOnSuccessListener { joined ->
-                        _uiState.value = _uiState.value.copy(hasJoined = joined)
+                        _uiState.value = _uiState.value.copy(
+                            hasJoined = joined
+                        )
                     }
                     .addOnFailureListener {
                         _uiState.value = _uiState.value.copy(
@@ -66,12 +64,24 @@ class TripDetailsViewModel : ViewModel() {
                         )
                     }
             }
+            .addOnFailureListener { error ->
+                _uiState.value = TripDetailsUiState(
+                    errorMessage = error.message ?: "Couldn't load trip."
+                )
+            }
     }
+
     fun joinTrip(tripId: String?, onJoined: () -> Unit) {
         val state = _uiState.value
-        if (tripId.isNullOrBlank() || state.hasJoined != false || state.isJoining) return
 
-        _uiState.value = state.copy(isJoining = true, joinError = null)
+        if (tripId.isNullOrBlank() || state.hasJoined != false || state.isJoining) {
+            return
+        }
+
+        _uiState.value = state.copy(
+            isJoining = true,
+            joinError = null
+        )
 
         repository.joinTrip(tripId)
             .addOnSuccessListener {
@@ -88,11 +98,18 @@ class TripDetailsViewModel : ViewModel() {
                 )
             }
     }
+
     fun leaveTrip(tripId: String?, onLeft: () -> Unit) {
         val state = _uiState.value
-        if (tripId.isNullOrBlank() || state.hasJoined != true || state.isJoining) return
 
-        _uiState.value = state.copy(isJoining = true, joinError = null)
+        if (tripId.isNullOrBlank() || state.hasJoined != true || state.isJoining) {
+            return
+        }
+
+        _uiState.value = state.copy(
+            isJoining = true,
+            joinError = null
+        )
 
         repository.leaveTrip(tripId)
             .addOnSuccessListener {

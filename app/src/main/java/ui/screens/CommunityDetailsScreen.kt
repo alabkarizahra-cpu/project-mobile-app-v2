@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.LocationOn
 import coil.compose.AsyncImage
 import com.example.project_mobile_app.ui.theme.*
+import com.google.firebase.auth.FirebaseAuth
 import data.CommunityRepository
 import data.CommunityData
 import data.CommunityTripData
@@ -39,6 +40,7 @@ fun CommunityDetailsScreen(
     onProfileClick: () -> Unit = {}
 ) {
     val repository = remember { CommunityRepository() }
+    val currentUserId = FirebaseAuth.getInstance().currentUser?.uid
 
     var community by remember(communityId) {
         mutableStateOf<CommunityData?>(null)
@@ -73,6 +75,32 @@ fun CommunityDetailsScreen(
     }
 
     var membershipError by remember(communityId) {
+        mutableStateOf<String?>(null)
+    }
+
+    // Create post states
+    var postText by remember(communityId) {
+        mutableStateOf("")
+    }
+
+    var isPublishing by remember(communityId) {
+        mutableStateOf(false)
+    }
+
+    var postError by remember(communityId) {
+        mutableStateOf<String?>(null)
+    }
+
+    // Delete post states
+    var postToDelete by remember(communityId) {
+        mutableStateOf<CommunityPostData?>(null)
+    }
+
+    var isDeletingPost by remember(communityId) {
+        mutableStateOf(false)
+    }
+
+    var deleteError by remember(communityId) {
         mutableStateOf<String?>(null)
     }
 
@@ -138,6 +166,70 @@ fun CommunityDetailsScreen(
             }
     }
 
+    // Delete confirmation dialog
+    postToDelete?.let { post ->
+
+        AlertDialog(
+            onDismissRequest = {
+                if (!isDeletingPost) {
+                    postToDelete = null
+                }
+            },
+            title = {
+                Text("Delete Post")
+            },
+            text = {
+                Text("Are you sure you want to delete this post?")
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !isDeletingPost,
+                    onClick = {
+                        isDeletingPost = true
+                        deleteError = null
+
+                        repository.deleteCommunityPost(post.postId)
+                            .addOnSuccessListener {
+                                communityPosts = communityPosts.filter {
+                                    it.postId != post.postId
+                                }
+
+                                isDeletingPost = false
+                                postToDelete = null
+                            }
+                            .addOnFailureListener { error ->
+                                isDeletingPost = false
+                                deleteError = error.message
+                                postToDelete = null
+                            }
+                    }
+                ) {
+                    if (isDeletingPost) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            color = LocalLensGreen
+                        )
+                    } else {
+                        Text(
+                            "Delete",
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    enabled = !isDeletingPost,
+                    onClick = {
+                        postToDelete = null
+                    }
+                ) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
+
     Scaffold(
         containerColor = LocalLensBeige,
         bottomBar = {
@@ -184,8 +276,11 @@ fun CommunityDetailsScreen(
                         .padding(innerPadding),
                     contentAlignment = Alignment.Center
                 ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
                         Text("Community not found")
+
                         Button(onClick = onBackClick) {
                             Text("Go Back")
                         }
@@ -233,7 +328,9 @@ fun CommunityDetailsScreen(
 
                     // Community information and Join button
                     item {
-                        Column(modifier = Modifier.padding(20.dp)) {
+                        Column(
+                            modifier = Modifier.padding(20.dp)
+                        ) {
                             Text(
                                 text = currentCommunity.name,
                                 style = MaterialTheme.typography.headlineMedium,
@@ -268,6 +365,7 @@ fun CommunityDetailsScreen(
                                                 .addOnSuccessListener {
                                                     isJoined = false
                                                     isMembershipLoading = false
+                                                    postText = ""
                                                 }
                                                 .addOnFailureListener { error ->
                                                     membershipError = error.message
@@ -310,6 +408,7 @@ fun CommunityDetailsScreen(
 
                             membershipError?.let {
                                 Spacer(modifier = Modifier.height(8.dp))
+
                                 Text(
                                     text = it,
                                     color = MaterialTheme.colorScheme.error
@@ -324,7 +423,9 @@ fun CommunityDetailsScreen(
 
                     // Community Members
                     item {
-                        Column(modifier = Modifier.padding(20.dp)) {
+                        Column(
+                            modifier = Modifier.padding(20.dp)
+                        ) {
                             Text(
                                 text = "Community Members (${communityMembers.size})",
                                 style = MaterialTheme.typography.titleLarge,
@@ -376,9 +477,11 @@ fun CommunityDetailsScreen(
                         HorizontalDivider(color = LocalLensLightGreen)
                     }
 
-                    // Community Posts
+                    // Community Posts and Create Post
                     item {
-                        Column(modifier = Modifier.padding(20.dp)) {
+                        Column(
+                            modifier = Modifier.padding(20.dp)
+                        ) {
                             Text(
                                 text = "Community Posts (${communityPosts.size})",
                                 style = MaterialTheme.typography.titleLarge,
@@ -386,6 +489,98 @@ fun CommunityDetailsScreen(
                             )
 
                             Spacer(modifier = Modifier.height(12.dp))
+
+                            if (isJoined) {
+                                OutlinedTextField(
+                                    value = postText,
+                                    onValueChange = {
+                                        postText = it
+                                        postError = null
+                                    },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    placeholder = {
+                                        Text("Share something with the community...")
+                                    },
+                                    enabled = !isPublishing,
+                                    minLines = 2,
+                                    shape = RoundedCornerShape(14.dp)
+                                )
+
+                                Spacer(modifier = Modifier.height(10.dp))
+
+                                Button(
+                                    onClick = {
+                                        if (postText.isNotBlank() && !isPublishing) {
+                                            isPublishing = true
+                                            postError = null
+
+                                            repository.addCommunityPost(
+                                                communityId,
+                                                postText
+                                            )
+                                                .addOnSuccessListener {
+                                                    postText = ""
+                                                    isPublishing = false
+
+                                                    repository.getCommunityPosts(communityId)
+                                                        .addOnSuccessListener { posts ->
+                                                            communityPosts = posts
+                                                        }
+                                                        .addOnFailureListener { error ->
+                                                            postError = error.message
+                                                        }
+                                                }
+                                                .addOnFailureListener { error ->
+                                                    isPublishing = false
+                                                    postError = error.message
+                                                }
+                                        }
+                                    },
+                                    enabled = postText.isNotBlank() && !isPublishing,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(14.dp),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = LocalLensGreen
+                                    )
+                                ) {
+                                    if (isPublishing) {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier.size(20.dp),
+                                            color = LocalLensWhite
+                                        )
+                                    } else {
+                                        Text(
+                                            "Publish",
+                                            color = LocalLensWhite
+                                        )
+                                    }
+                                }
+
+                                postError?.let {
+                                    Spacer(modifier = Modifier.height(8.dp))
+
+                                    Text(
+                                        text = it,
+                                        color = MaterialTheme.colorScheme.error
+                                    )
+                                }
+                            } else if (!isMembershipLoading) {
+                                Text(
+                                    text = "Join this community to share a post.",
+                                    color = LocalLensGray
+                                )
+                            }
+                        }
+                    }
+
+                    // Delete error message
+                    if (deleteError != null) {
+                        item {
+                            Text(
+                                text = deleteError ?: "",
+                                modifier = Modifier.padding(horizontal = 20.dp),
+                                color = MaterialTheme.colorScheme.error
+                            )
                         }
                     }
 
@@ -399,7 +594,12 @@ fun CommunityDetailsScreen(
                         }
                     }
 
-                    items(communityPosts) { post ->
+                    // Community Posts List
+                    items(
+                        items = communityPosts,
+                        key = { it.postId }
+                    ) { post ->
+
                         Card(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -410,12 +610,38 @@ fun CommunityDetailsScreen(
                             ),
                             elevation = CardDefaults.cardElevation(2.dp)
                         ) {
-                            Column(modifier = Modifier.padding(16.dp)) {
-                                Text(
-                                    text = post.authorName,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = LocalLensGreen
-                                )
+                            Column(
+                                modifier = Modifier.padding(16.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = post.authorName,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = LocalLensGreen
+                                    )
+
+                                    // Delete button appears only for the post owner
+                                    if (currentUserId != null &&
+                                        post.userId == currentUserId
+                                    ) {
+                                        TextButton(
+                                            enabled = !isDeletingPost,
+                                            onClick = {
+                                                deleteError = null
+                                                postToDelete = post
+                                            }
+                                        ) {
+                                            Text(
+                                                text = "Delete",
+                                                color = MaterialTheme.colorScheme.error
+                                            )
+                                        }
+                                    }
+                                }
 
                                 Spacer(modifier = Modifier.height(8.dp))
 
@@ -434,7 +660,9 @@ fun CommunityDetailsScreen(
 
                     // Guidelines
                     item {
-                        Column(modifier = Modifier.padding(20.dp)) {
+                        Column(
+                            modifier = Modifier.padding(20.dp)
+                        ) {
                             Text(
                                 text = "Community Guidelines",
                                 style = MaterialTheme.typography.titleLarge,
@@ -451,7 +679,9 @@ fun CommunityDetailsScreen(
                                 ),
                                 elevation = CardDefaults.cardElevation(2.dp)
                             ) {
-                                Column(modifier = Modifier.padding(16.dp)) {
+                                Column(
+                                    modifier = Modifier.padding(16.dp)
+                                ) {
                                     listOf(
                                         "Be respectful and kind to all members.",
                                         "Keep discussions friendly and relevant.",
@@ -462,8 +692,13 @@ fun CommunityDetailsScreen(
                                             modifier = Modifier.padding(vertical = 6.dp),
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
-                                            Text("•", color = LocalLensGreen)
+                                            Text(
+                                                "•",
+                                                color = LocalLensGreen
+                                            )
+
                                             Spacer(modifier = Modifier.width(8.dp))
+
                                             Text(
                                                 text = guideline,
                                                 color = LocalLensBlack,
@@ -502,7 +737,9 @@ fun CommunityDetailsScreen(
 
                     items(communityTrips) { trip ->
                         Card(
-                            onClick = { onTripClick(trip.tripId) },
+                            onClick = {
+                                onTripClick(trip.tripId)
+                            },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 20.dp, vertical = 6.dp),
@@ -512,7 +749,9 @@ fun CommunityDetailsScreen(
                             ),
                             elevation = CardDefaults.cardElevation(2.dp)
                         ) {
-                            Column(modifier = Modifier.padding(16.dp)) {
+                            Column(
+                                modifier = Modifier.padding(16.dp)
+                            ) {
                                 Text(
                                     text = trip.title,
                                     style = MaterialTheme.typography.titleMedium,
@@ -528,37 +767,58 @@ fun CommunityDetailsScreen(
                                     )
                                 }
 
-                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
                                     Icon(
                                         Icons.Default.DateRange,
                                         contentDescription = null,
                                         tint = LocalLensGreen
                                     )
+
                                     Spacer(modifier = Modifier.width(8.dp))
-                                    Text(trip.dateLabel, color = LocalLensGray)
+
+                                    Text(
+                                        trip.dateLabel,
+                                        color = LocalLensGray
+                                    )
                                 }
 
                                 if (!trip.meetupTime.isNullOrBlank()) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
                                         Icon(
                                             Icons.Default.AccessTime,
                                             contentDescription = null,
                                             tint = LocalLensGreen
                                         )
+
                                         Spacer(modifier = Modifier.width(8.dp))
-                                        Text(trip.meetupTime, color = LocalLensGray)
+
+                                        Text(
+                                            trip.meetupTime,
+                                            color = LocalLensGray
+                                        )
                                     }
                                 }
 
                                 if (!trip.meetupPlace.isNullOrBlank()) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
                                         Icon(
                                             Icons.Default.LocationOn,
                                             contentDescription = null,
                                             tint = LocalLensGreen
                                         )
+
                                         Spacer(modifier = Modifier.width(8.dp))
-                                        Text(trip.meetupPlace, color = LocalLensGray)
+
+                                        Text(
+                                            trip.meetupPlace,
+                                            color = LocalLensGray
+                                        )
                                     }
                                 }
                             }
@@ -575,12 +835,15 @@ fun CommunityInfo(
     number: String,
     label: String
 ) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
         Text(
             text = number,
             style = MaterialTheme.typography.titleLarge,
             color = LocalLensGreen
         )
+
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,

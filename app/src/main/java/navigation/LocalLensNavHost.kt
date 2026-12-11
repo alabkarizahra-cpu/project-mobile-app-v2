@@ -482,13 +482,6 @@ fun LocalLensNavHost() {
                         Toast.LENGTH_SHORT
                     ).show()
                 },
-                onJoinTripClick = {
-                    Toast.makeText(
-                        context,
-                        "Trip joined successfully!",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                }
             )
         }
         // Saved Places Screen
