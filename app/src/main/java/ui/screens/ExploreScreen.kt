@@ -81,6 +81,14 @@ fun ExploreScreen(
     )
 }
 
+private fun PlaceExperience.matchesCategory(selectedCategory: String): Boolean {
+    if (selectedCategory.equals("All", ignoreCase = true)) return true
+    val target = selectedCategory.trim().lowercase()
+    return filterCategory.trim().lowercase() == target ||
+            categoryBadge.lowercase().contains(target) ||
+            id.lowercase().contains(target)
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ExploreScreenContent(
@@ -124,16 +132,14 @@ fun ExploreScreenContent(
         val query = uiState.searchQuery.trim()
 
         val results = allExperiences.filter { place ->
-            val matchesCategory =
-                uiState.selectedCategory == "All" ||
-                        place.filterCategory.equals(uiState.selectedCategory, ignoreCase = true) ||
-                        place.categoryBadge.contains(uiState.selectedCategory, ignoreCase = true)
+            val matchesCategory = place.matchesCategory(uiState.selectedCategory)
 
             val matchesSearch =
                 query.isBlank() ||
                         place.title.contains(query, ignoreCase = true) ||
                         place.locationText.contains(query, ignoreCase = true) ||
-                        place.categoryBadge.contains(query, ignoreCase = true)
+                        place.categoryBadge.contains(query, ignoreCase = true) ||
+                        place.filterCategory.contains(query, ignoreCase = true)
 
             val matchesRating =
                 !uiState.topRated || place.rating >= 4.8
@@ -638,7 +644,9 @@ private fun ExploreBottomNavBar(
 private fun ExploreScreenPreview() {
     ProjectmobileappTheme {
         ExploreScreenContent(
-            uiState = ExploreUiState(places = RiyadhDemoData.places)
+            uiState = ExploreUiState(
+                places = (RiyadhDemoData.places + AdditionalExperienceData.places).distinctBy { it.id }
+            )
         )
     }
 }
