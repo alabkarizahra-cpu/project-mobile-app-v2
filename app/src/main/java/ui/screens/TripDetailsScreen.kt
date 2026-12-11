@@ -27,7 +27,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.project_mobile_app.R
-
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
+import androidx.compose.ui.platform.LocalContext
 @Composable
 fun TripDetailsRoute(
     tripId: String?,
@@ -47,12 +51,38 @@ fun TripDetailsRoute(
 
     val title = state.title
     val dateLabel = state.dateLabel
-
+    val context = LocalContext.current
     if (title != null && dateLabel != null) {
         TripDetailsScreen(
             onBackClick = onBackClick,
             onShareClick = onShareClick,
-            onMeetupLocationClick = onMeetupLocationClick,
+            onMeetupLocationClick = {
+                val place = state.meetupPlace.orEmpty().trim()
+
+                if (place.isBlank()) {
+                    Toast.makeText(
+                        context,
+                        "Meetup location is unavailable.",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                } else {
+                    val query = Uri.encode(place)
+                    val intent = Intent(
+                        Intent.ACTION_VIEW,
+                        Uri.parse("geo:0,0?q=$query")
+                    )
+
+                    try {
+                        context.startActivity(intent)
+                    } catch (_: ActivityNotFoundException) {
+                        Toast.makeText(
+                            context,
+                            "No maps app is available.",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
+            },
             onItineraryClick = onItineraryClick,
             tripTitle = title,
             tripDateLabel = dateLabel,

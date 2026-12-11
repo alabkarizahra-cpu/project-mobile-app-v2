@@ -119,6 +119,32 @@ fun ProfileScreen(
         .ifEmpty { "G" }
 
     val interestsRepository = remember { ProfileRepository() }
+    var savedPlansCount by remember { mutableStateOf<Int?>(null) }
+
+    LaunchedEffect(interestsRepository) {
+        interestsRepository.getSavedPlansCount()
+            .addOnSuccessListener { count ->
+                savedPlansCount = count
+            }
+            .addOnFailureListener { error ->
+                android.util.Log.e("ProfileSavedPlans", "Could not load saved plans", error)
+            }
+    }
+    var joinedCommunitiesCount by remember { mutableStateOf<Int?>(null) }
+
+    LaunchedEffect(interestsRepository) {
+        interestsRepository.getJoinedCommunitiesCount()
+            .addOnSuccessListener { count ->
+                joinedCommunitiesCount = count
+            }
+            .addOnFailureListener { error ->
+                android.util.Log.e(
+                    "ProfileCommunities",
+                    "Could not load joined communities",
+                    error
+                )
+            }
+    }
     var showEditInterests by remember { mutableStateOf(false) }
     var selectedInterests by remember { mutableStateOf<List<String>>(emptyList()) }
     var draftInterests by remember { mutableStateOf<List<String>>(emptyList()) }
@@ -308,12 +334,18 @@ fun ProfileScreen(
                         .padding(vertical = 6.dp),
                     horizontalArrangement = Arrangement.SpaceEvenly
                 ) {
-                    ProfileStatistic(value = "12", label = "Places visited")
+                    ProfileStatistic(
+                        value = savedPlansCount?.toString() ?: "—",
+                        label = "Saved plans"
+                    )
                     ProfileStatistic(
                         value = savedPlacesCount.value?.toString() ?: "—",
                         label = "Saved places"
                     )
-                    ProfileStatistic(value = "2", label = "Communities")
+                    ProfileStatistic(
+                        value = joinedCommunitiesCount?.toString() ?: "—",
+                        label = "Communities"
+                    )
                 }
             }
 
