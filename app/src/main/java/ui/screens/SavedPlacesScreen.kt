@@ -21,6 +21,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
+import com.example.project_mobile_app.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -66,6 +69,7 @@ fun SavedPlacesRoute(
 
     LaunchedEffect(Unit) {
         viewModel.loadSavedPlaces()
+        viewModel.loadSavedItineraries()
     }
 
     SavedPlacesScreenContent(
@@ -142,20 +146,43 @@ fun SavedPlacesScreenContent(
                 place.categoryBadge.contains(uiState.selectedCategory, ignoreCase = true)
     }
 
-    val savedItineraries = listOf(
-        SavedItineraryItem(
-            id = "ahsa_heritage_day",
-            title = "Al-Ahsa Heritage & Crafts Morning",
-            stopsSummary = "3 stops • Qaisariyah Souq, Ibrahim Palace, Palm Weaving",
-            durationLabel = "4 hrs"
-        ),
-        SavedItineraryItem(
-            id = "nature_oasis_route",
-            title = "Cliffs & Historic Trails Route",
-            stopsSummary = "2 stops • Diriyah Turaif, Souq Al Zal",
-            durationLabel = "3 hrs"
+    val savedItineraries = uiState.savedItineraries.map { itinerary ->
+        val stopNames = itinerary.stops.map { stop ->
+            when (stop.placeKey) {
+                "qaisariyah_souq" ->
+                    stringResource(R.string.itinerary_souq)
+                "ibrahim_palace" ->
+                    stringResource(R.string.itinerary_palace)
+                "palm_workshop" ->
+                    stringResource(R.string.itinerary_workshop)
+                "nature_stop" ->
+                    stringResource(R.string.itinerary_nature_stop)
+                "art_exhibition" ->
+                    stringResource(R.string.itinerary_art_stop)
+                else -> stop.category
+            }
+        }
+
+        val stopCount = pluralStringResource(
+            R.plurals.saved_itinerary_stop_count,
+            itinerary.stops.size,
+            itinerary.stops.size
         )
-    )
+
+        SavedItineraryItem(
+            id = itinerary.id,
+            title = itinerary.title,
+            stopsSummary = stringResource(
+                R.string.saved_itinerary_summary,
+                stopCount,
+                stopNames.joinToString(", ")
+            ),
+            durationLabel = stringResource(
+                R.string.saved_itinerary_duration,
+                itinerary.durationHours
+            )
+        )
+    }
 
     Scaffold(
         containerColor = ScreenBg,
@@ -367,6 +394,28 @@ fun SavedPlacesScreenContent(
                         fontWeight = FontWeight.Bold,
                         color = DarkText
                     )
+                }
+
+                if (uiState.isLoadingItineraries) {
+                    item {
+                        CircularProgressIndicator(
+                            color = PrimaryGreen
+                        )
+                    }
+                } else if (uiState.itineraryError != null) {
+                    item {
+                        Text(
+                            text = stringResource(uiState.itineraryError!!),
+                            color = MutedText
+                        )
+                    }
+                } else if (savedItineraries.isEmpty()) {
+                    item {
+                        Text(
+                            text = stringResource(R.string.saved_itineraries_empty),
+                            color = MutedText
+                        )
+                    }
                 }
 
                 items(

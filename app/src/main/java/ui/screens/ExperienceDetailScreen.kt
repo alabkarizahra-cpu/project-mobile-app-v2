@@ -46,8 +46,6 @@ fun ExperienceDetailScreen(
 ) {
 
     val context = LocalContext.current
-    val reviewViewModel: ReviewViewModel =
-        androidx.lifecycle.viewmodel.compose.viewModel()
 
     val place = remember(placeId, experienceItem) {
         if (experienceItem != null) return@remember experienceItem
